@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
@@ -20,9 +20,11 @@ from data.schemas.loader import (
     load_catalog,
     load_glossary,
 )
+from text_to_sql.retrieval.models import FewShotExample, RetrievedContext
 
 PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
 DEFAULT_PROMPT_VERSION = "v1_full_schema"
+RAG_PROMPT_VERSION = "v2_rag_context"
 
 
 @dataclass(frozen=True)
@@ -36,6 +38,7 @@ class BuiltPrompt:
     resolved_dates: list[ResolvedDateRange]
     included_tables: list[str]
     included_glossary_terms: list[str]
+    retrieved_context_ids: list[str] = field(default_factory=list)
 
 
 def format_schema_block(tables: list[TableCatalogEntry]) -> str:
@@ -91,6 +94,20 @@ def format_glossary_block(terms: list[GlossaryTermEntry]) -> str:
     return "\n".join(lines)
 
 
+def format_few_shot_block(examples: list[FewShotExample]) -> str:
+    """Render retrieved few-shot question/SQL examples into a Markdown reference block."""
+    if not examples:
+        return "- *(No few-shot examples included)*"
+    blocks: list[str] = []
+    for idx, ex in enumerate(examples, start=1):
+        blocks.append(
+            f"**Example {idx}** (`{ex.id}`):\n"
+            f"- Question: {ex.question}\n"
+            f"- DuckDB SQL:\n```sql\n{ex.sql}\n```"
+        )
+    return "\n\n".join(blocks)
+
+
 def format_resolved_dates_block(resolved_dates: list[ResolvedDateRange]) -> str:
     """Render pre-resolved relative date expressions for the prompt."""
     if not resolved_dates:
@@ -136,12 +153,53 @@ def build_full_schema_prompt(
         question=question.strip(),
     )
 
+    table_names = [t.name for t in allowlisted_tables]
+    term_names = [term.term for term in gloss.terms]
+    ctx_ids = [*(f"schema:{t}" for t in table_names), *(f"glossary:{g}" for g in term_names)]
+
     return BuiltPrompt(
         prompt_version=prompt_version,
         question=question.strip(),
         as_of_date=as_of_date,
         prompt_text=rendered,
         resolved_dates=resolved_dates,
-        included_tables=[t.name for t in allowlisted_tables],
-        included_glossary_terms=[term.term for term in gloss.terms],
+        included_tables=table_names,
+        included_glossary_terms=term_names,
+        retrieved_context_ids=ctx_ids,
+    )
+
+
+def build_rag_prompt(
+    question: str,
+    retrieved_context: RetrievedContext,
+    as_of_date: date = DEFAULT_AS_OF_DATE,
+    catalog: SchemaCatalog | None = None,
+    prompt_version: str = RAG_PROMPT_VERSION,
+) -> BuiltPrompt:
+    """Construct the Experiment B (schema RAG) or Experiment C (full RAG) prompt."""
+    cat = catalog or load_catalog()
+    resolved_dates = extract_and_resolve_dates(question, as_of_date=as_of_date)
+
+    template = load_prompt_template(prompt_version)
+    rendered = template.format(
+        as_of_date=as_of_date.isoformat(),
+        start_date=cat.temporal_coverage.start_date,
+        end_date=cat.temporal_coverage.end_date,
+        resolved_dates_block=format_resolved_dates_block(resolved_dates),
+        schema_block=format_schema_block(retrieved_context.tables),
+        joins_block=format_joins_block(retrieved_context.joins),
+        glossary_block=format_glossary_block(retrieved_context.glossary_terms),
+        few_shot_block=format_few_shot_block(retrieved_context.few_shot_examples),
+        question=question.strip(),
+    )
+
+    return BuiltPrompt(
+        prompt_version=prompt_version,
+        question=question.strip(),
+        as_of_date=as_of_date,
+        prompt_text=rendered,
+        resolved_dates=resolved_dates,
+        included_tables=retrieved_context.table_names(),
+        included_glossary_terms=retrieved_context.glossary_term_names(),
+        retrieved_context_ids=list(retrieved_context.retrieved_context_ids),
     )

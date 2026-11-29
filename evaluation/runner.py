@@ -37,11 +37,22 @@ from text_to_sql.generation.llm_adapter import (
     create_llm_adapter,
 )
 from text_to_sql.generation.schemas import GeneratedSQLPayload
-from text_to_sql.pipeline import BaselineTextToSQLPipeline
+from text_to_sql.pipeline import BaselineTextToSQLPipeline, ExperimentMode
 
 logger = logging.getLogger(__name__)
 
 EXPERIMENTS_DIR = Path(__file__).resolve().parent / "experiments"
+
+EXPERIMENT_DESCRIPTIONS: dict[ExperimentMode, str] = {
+    "A": "Experiment A — LLM + Full Schema",
+    "B": "Experiment B — LLM + Schema Retrieval",
+    "C": "Experiment C — LLM + Schema + Glossary + Few-Shot Retrieval",
+}
+EXPERIMENT_DEFAULT_STEMS: dict[ExperimentMode, str] = {
+    "A": "exp_a_baseline",
+    "B": "exp_b_schema_rag",
+    "C": "exp_c_full_rag",
+}
 
 
 def build_oracle_llm_adapter(
@@ -133,11 +144,15 @@ class EvaluationRunner:
                 completion_tokens_list.append(exec_res.llm_metadata.completion_tokens)
                 costs_usd.append(exec_res.llm_metadata.estimated_cost_usd)
 
-            # In Experiment A (full schema), all allowlisted tables are provided in context
+            retrieved_tbls = (
+                exec_res.prompt_tables
+                if exec_res.prompt_tables
+                else all_catalog_tables
+            )
             sl_metrics = compute_schema_linking_metrics(
                 expected_tables=item.expected_tables,
                 expected_columns=item.expected_columns,
-                retrieved_tables=all_catalog_tables,
+                retrieved_tables=retrieved_tbls,
             )
 
             is_valid_sql = False
@@ -375,15 +390,16 @@ def render_experiment_markdown(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def run_experiment_a(
+def run_experiment(
+    experiment: ExperimentMode = "A",
     split: SplitName = "dev",
     limit: int | None = None,
     use_oracle: bool = False,
-    output_stem: str = "exp_a_baseline",
+    output_stem: str | None = None,
     db_path: Path | None = None,
     cfg: TextToSQLSettings = t2s_settings,
 ) -> dict[str, Any]:
-    """Run Experiment A (LLM + Full Schema) and persist JSON and Markdown reports."""
+    """Run Experiment A, B, or C and persist JSON and Markdown reports."""
     all_json_path = DEFAULT_BENCHMARK_V0_DIR / "benchmark_all.json"
     if all_json_path.is_file():
         dataset = load_benchmark_dataset(all_json_path)
@@ -402,42 +418,72 @@ def run_experiment_a(
 
     pipeline = BaselineTextToSQLPipeline(
         llm_adapter=adapter,
+        experiment_mode=experiment,
         db_path=db_path or settings.duckdb_path,
         cfg=cfg,
     )
     runner = EvaluationRunner(pipeline=pipeline, db_path=db_path or settings.duckdb_path)
 
     split_label = f"{split}_smoke_{len(items)}" if limit else split
+    exp_title = EXPERIMENT_DESCRIPTIONS[experiment]
     report = runner.evaluate_items(
         items=items,
-        experiment_name="Experiment A — LLM + Full Schema",
+        experiment_name=exp_title,
         split_name=split_label,
     )
 
+    stem = output_stem or EXPERIMENT_DEFAULT_STEMS[experiment]
     EXPERIMENTS_DIR.mkdir(parents=True, exist_ok=True)
-    json_path = EXPERIMENTS_DIR / f"{output_stem}.json"
-    md_path = EXPERIMENTS_DIR / f"{output_stem.upper()}.md"
+    json_path = EXPERIMENTS_DIR / f"{stem}.json"
+    md_path = EXPERIMENTS_DIR / f"{stem.upper()}.md"
 
     json_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     md_path.write_text(render_experiment_markdown(report), encoding="utf-8")
 
     m = report["metrics"]
     logger.info(
-        "[DONE] %s (%s): EX=%.2f%%, Validity=%.2f%%, RefusalAcc=%.2f%% -> %s",
+        "[DONE] %s (%s): EX=%.2f%%, Validity=%.2f%%, Recall=%.2f%%, Precision=%.2f%% -> %s",
         report["experiment"],
         split_label,
         m["execution_accuracy_pct"],
         m["sql_validity_pct"],
-        m["refusal_clarification_accuracy_pct"],
+        m["schema_linking_table_recall_pct"],
+        m["schema_linking_table_precision_pct"],
         md_path,
     )
     return report
 
 
+def run_experiment_a(
+    split: SplitName = "dev",
+    limit: int | None = None,
+    use_oracle: bool = False,
+    output_stem: str = "exp_a_baseline",
+    db_path: Path | None = None,
+    cfg: TextToSQLSettings = t2s_settings,
+) -> dict[str, Any]:
+    """Run Experiment A (LLM + Full Schema) and persist JSON and Markdown reports."""
+    return run_experiment(
+        experiment="A",
+        split=split,
+        limit=limit,
+        use_oracle=use_oracle,
+        output_stem=output_stem,
+        db_path=db_path,
+        cfg=cfg,
+    )
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    """Parse CLI arguments for the Experiment A evaluation runner."""
+    """Parse CLI arguments for the evaluation runner."""
     parser = argparse.ArgumentParser(
-        description="Run TransitIQ Text-to-SQL Experiment A evaluation benchmark."
+        description="Run TransitIQ Text-to-SQL evaluation benchmark (Experiments A, B, C)."
+    )
+    parser.add_argument(
+        "--experiment",
+        choices=("A", "B", "C"),
+        default="A",
+        help="Experiment configuration: A (Full Schema), B (Schema RAG), C (Full RAG).",
     )
     parser.add_argument(
         "--split",
@@ -458,7 +504,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--output-stem",
-        default="exp_a_baseline",
+        default=None,
         help="Filename stem for JSON and Markdown reports under evaluation/experiments/.",
     )
     return parser.parse_args(argv)
@@ -472,7 +518,8 @@ def main(argv: list[str] | None = None) -> None:
         datefmt="%Y-%m-%d %H:%M:%S",
     )
     args = parse_args(argv)
-    run_experiment_a(
+    run_experiment(
+        experiment=args.experiment,
         split=args.split,
         limit=args.limit,
         use_oracle=args.oracle,

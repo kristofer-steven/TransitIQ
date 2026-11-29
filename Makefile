@@ -32,10 +32,18 @@ benchmark-v0:
 	$(PYTHON) -m evaluation.benchmark.generate_v0
 
 eval-smoke:
-	$(PYTHON) -m evaluation.runner --split dev --limit 30 --oracle
+	$(PYTHON) -m evaluation.runner --experiment A --split dev --limit 30 --oracle
+	$(PYTHON) -m evaluation.runner --experiment B --split dev --limit 30 --oracle
+	$(PYTHON) -m evaluation.runner --experiment C --split dev --limit 30 --oracle
 
 eval-exp-a:
-	$(PYTHON) -m evaluation.runner --split test
+	$(PYTHON) -m evaluation.runner --experiment A --split test
+
+eval-exp-b:
+	$(PYTHON) -m evaluation.runner --experiment B --split test
+
+eval-exp-c:
+	$(PYTHON) -m evaluation.runner --experiment C --split test
 
 lint:
 	$(PYTHON) -m ruff check .
