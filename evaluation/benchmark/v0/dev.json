@@ -1,0 +1,1365 @@
+{
+  "version": "v0",
+  "split": "dev",
+  "count": 60,
+  "items": [
+    {
+      "id": "q_0053",
+      "template_id": "t_009",
+      "split": "dev",
+      "question": "How many taxi trips had a distance greater than 1.0 miles?",
+      "difficulty": "easy",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count FROM fact_trips WHERE trip_distance_mi > 1.0",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.trip_distance_mi"
+      ],
+      "order_matters": false,
+      "tags": [
+        "filter",
+        "aggregation"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0054",
+      "template_id": "t_009",
+      "split": "dev",
+      "question": "How many taxi trips had a distance greater than 2.0 miles?",
+      "difficulty": "easy",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count FROM fact_trips WHERE trip_distance_mi > 2.0",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.trip_distance_mi"
+      ],
+      "order_matters": false,
+      "tags": [
+        "filter",
+        "aggregation"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0055",
+      "template_id": "t_009",
+      "split": "dev",
+      "question": "How many taxi trips had a distance greater than 5.0 miles?",
+      "difficulty": "easy",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count FROM fact_trips WHERE trip_distance_mi > 5.0",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.trip_distance_mi"
+      ],
+      "order_matters": false,
+      "tags": [
+        "filter",
+        "aggregation"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0056",
+      "template_id": "t_009",
+      "split": "dev",
+      "question": "How many taxi trips had a distance greater than 10.0 miles?",
+      "difficulty": "easy",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count FROM fact_trips WHERE trip_distance_mi > 10.0",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.trip_distance_mi"
+      ],
+      "order_matters": false,
+      "tags": [
+        "filter",
+        "aggregation"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0057",
+      "template_id": "t_009",
+      "split": "dev",
+      "question": "How many taxi trips had a distance greater than 15.0 miles?",
+      "difficulty": "easy",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count FROM fact_trips WHERE trip_distance_mi > 15.0",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.trip_distance_mi"
+      ],
+      "order_matters": false,
+      "tags": [
+        "filter",
+        "aggregation"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0058",
+      "template_id": "t_009",
+      "split": "dev",
+      "question": "How many taxi trips had a distance greater than 20.0 miles?",
+      "difficulty": "easy",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count FROM fact_trips WHERE trip_distance_mi > 20.0",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.trip_distance_mi"
+      ],
+      "order_matters": false,
+      "tags": [
+        "filter",
+        "aggregation"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0059",
+      "template_id": "t_010",
+      "split": "dev",
+      "question": "How many trips had a base fare of at least $10?",
+      "difficulty": "easy",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count FROM fact_trips WHERE fare_amount >= 10.0",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.fare_amount"
+      ],
+      "order_matters": false,
+      "tags": [
+        "filter",
+        "aggregation",
+        "glossary"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0060",
+      "template_id": "t_010",
+      "split": "dev",
+      "question": "How many trips had a base fare of at least $20?",
+      "difficulty": "easy",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count FROM fact_trips WHERE fare_amount >= 20.0",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.fare_amount"
+      ],
+      "order_matters": false,
+      "tags": [
+        "filter",
+        "aggregation",
+        "glossary"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0061",
+      "template_id": "t_010",
+      "split": "dev",
+      "question": "How many trips had a base fare of at least $30?",
+      "difficulty": "easy",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count FROM fact_trips WHERE fare_amount >= 30.0",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.fare_amount"
+      ],
+      "order_matters": false,
+      "tags": [
+        "filter",
+        "aggregation",
+        "glossary"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0062",
+      "template_id": "t_010",
+      "split": "dev",
+      "question": "How many trips had a base fare of at least $50?",
+      "difficulty": "easy",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count FROM fact_trips WHERE fare_amount >= 50.0",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.fare_amount"
+      ],
+      "order_matters": false,
+      "tags": [
+        "filter",
+        "aggregation",
+        "glossary"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0063",
+      "template_id": "t_010",
+      "split": "dev",
+      "question": "How many trips had a base fare of at least $75?",
+      "difficulty": "easy",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count FROM fact_trips WHERE fare_amount >= 75.0",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.fare_amount"
+      ],
+      "order_matters": false,
+      "tags": [
+        "filter",
+        "aggregation",
+        "glossary"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0064",
+      "template_id": "t_010",
+      "split": "dev",
+      "question": "How many trips had a base fare of at least $100?",
+      "difficulty": "easy",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count FROM fact_trips WHERE fare_amount >= 100.0",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.fare_amount"
+      ],
+      "order_matters": false,
+      "tags": [
+        "filter",
+        "aggregation",
+        "glossary"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0065",
+      "template_id": "t_011",
+      "split": "dev",
+      "question": "How many trips started in Manhattan during morning peak hours?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS morning_peak_trips FROM fact_trips t JOIN dim_zone z ON t.pickup_zone_id = z.zone_id WHERE z.borough = 'Manhattan' AND EXTRACT(HOUR FROM t.pickup_datetime) BETWEEN 7 AND 9",
+      "expected_tables": [
+        "fact_trips",
+        "dim_zone"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_zone_id",
+        "fact_trips.pickup_datetime",
+        "dim_zone.zone_id",
+        "dim_zone.borough"
+      ],
+      "order_matters": false,
+      "tags": [
+        "join",
+        "time",
+        "glossary"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0066",
+      "template_id": "t_011",
+      "split": "dev",
+      "question": "How many trips started in Queens during morning peak hours?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS morning_peak_trips FROM fact_trips t JOIN dim_zone z ON t.pickup_zone_id = z.zone_id WHERE z.borough = 'Queens' AND EXTRACT(HOUR FROM t.pickup_datetime) BETWEEN 7 AND 9",
+      "expected_tables": [
+        "fact_trips",
+        "dim_zone"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_zone_id",
+        "fact_trips.pickup_datetime",
+        "dim_zone.zone_id",
+        "dim_zone.borough"
+      ],
+      "order_matters": false,
+      "tags": [
+        "join",
+        "time",
+        "glossary"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0067",
+      "template_id": "t_011",
+      "split": "dev",
+      "question": "How many trips started in Brooklyn during morning peak hours?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS morning_peak_trips FROM fact_trips t JOIN dim_zone z ON t.pickup_zone_id = z.zone_id WHERE z.borough = 'Brooklyn' AND EXTRACT(HOUR FROM t.pickup_datetime) BETWEEN 7 AND 9",
+      "expected_tables": [
+        "fact_trips",
+        "dim_zone"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_zone_id",
+        "fact_trips.pickup_datetime",
+        "dim_zone.zone_id",
+        "dim_zone.borough"
+      ],
+      "order_matters": false,
+      "tags": [
+        "join",
+        "time",
+        "glossary"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0068",
+      "template_id": "t_011",
+      "split": "dev",
+      "question": "How many trips started in Bronx during morning peak hours?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS morning_peak_trips FROM fact_trips t JOIN dim_zone z ON t.pickup_zone_id = z.zone_id WHERE z.borough = 'Bronx' AND EXTRACT(HOUR FROM t.pickup_datetime) BETWEEN 7 AND 9",
+      "expected_tables": [
+        "fact_trips",
+        "dim_zone"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_zone_id",
+        "fact_trips.pickup_datetime",
+        "dim_zone.zone_id",
+        "dim_zone.borough"
+      ],
+      "order_matters": false,
+      "tags": [
+        "join",
+        "time",
+        "glossary"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0069",
+      "template_id": "t_011",
+      "split": "dev",
+      "question": "How many trips started in Staten Island during morning peak hours?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS morning_peak_trips FROM fact_trips t JOIN dim_zone z ON t.pickup_zone_id = z.zone_id WHERE z.borough = 'Staten Island' AND EXTRACT(HOUR FROM t.pickup_datetime) BETWEEN 7 AND 9",
+      "expected_tables": [
+        "fact_trips",
+        "dim_zone"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_zone_id",
+        "fact_trips.pickup_datetime",
+        "dim_zone.zone_id",
+        "dim_zone.borough"
+      ],
+      "order_matters": false,
+      "tags": [
+        "join",
+        "time",
+        "glossary"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0070",
+      "template_id": "t_012",
+      "split": "dev",
+      "question": "What is the average tip rate for trips picked up in Manhattan?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT AVG(t.tip_amount / t.fare_amount) AS avg_tip_rate FROM fact_trips t JOIN dim_zone z ON t.pickup_zone_id = z.zone_id WHERE t.payment_type_id = 1 AND t.fare_amount > 0 AND z.borough = 'Manhattan'",
+      "expected_tables": [
+        "fact_trips",
+        "dim_zone"
+      ],
+      "expected_columns": [
+        "fact_trips.tip_amount",
+        "fact_trips.fare_amount",
+        "fact_trips.payment_type_id",
+        "fact_trips.pickup_zone_id",
+        "dim_zone.zone_id",
+        "dim_zone.borough"
+      ],
+      "order_matters": false,
+      "tags": [
+        "join",
+        "ratio",
+        "glossary"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0071",
+      "template_id": "t_012",
+      "split": "dev",
+      "question": "What is the average tip rate for trips picked up in Queens?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT AVG(t.tip_amount / t.fare_amount) AS avg_tip_rate FROM fact_trips t JOIN dim_zone z ON t.pickup_zone_id = z.zone_id WHERE t.payment_type_id = 1 AND t.fare_amount > 0 AND z.borough = 'Queens'",
+      "expected_tables": [
+        "fact_trips",
+        "dim_zone"
+      ],
+      "expected_columns": [
+        "fact_trips.tip_amount",
+        "fact_trips.fare_amount",
+        "fact_trips.payment_type_id",
+        "fact_trips.pickup_zone_id",
+        "dim_zone.zone_id",
+        "dim_zone.borough"
+      ],
+      "order_matters": false,
+      "tags": [
+        "join",
+        "ratio",
+        "glossary"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0072",
+      "template_id": "t_012",
+      "split": "dev",
+      "question": "What is the average tip rate for trips picked up in Brooklyn?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT AVG(t.tip_amount / t.fare_amount) AS avg_tip_rate FROM fact_trips t JOIN dim_zone z ON t.pickup_zone_id = z.zone_id WHERE t.payment_type_id = 1 AND t.fare_amount > 0 AND z.borough = 'Brooklyn'",
+      "expected_tables": [
+        "fact_trips",
+        "dim_zone"
+      ],
+      "expected_columns": [
+        "fact_trips.tip_amount",
+        "fact_trips.fare_amount",
+        "fact_trips.payment_type_id",
+        "fact_trips.pickup_zone_id",
+        "dim_zone.zone_id",
+        "dim_zone.borough"
+      ],
+      "order_matters": false,
+      "tags": [
+        "join",
+        "ratio",
+        "glossary"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0073",
+      "template_id": "t_012",
+      "split": "dev",
+      "question": "What is the average tip rate for trips picked up in Bronx?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT AVG(t.tip_amount / t.fare_amount) AS avg_tip_rate FROM fact_trips t JOIN dim_zone z ON t.pickup_zone_id = z.zone_id WHERE t.payment_type_id = 1 AND t.fare_amount > 0 AND z.borough = 'Bronx'",
+      "expected_tables": [
+        "fact_trips",
+        "dim_zone"
+      ],
+      "expected_columns": [
+        "fact_trips.tip_amount",
+        "fact_trips.fare_amount",
+        "fact_trips.payment_type_id",
+        "fact_trips.pickup_zone_id",
+        "dim_zone.zone_id",
+        "dim_zone.borough"
+      ],
+      "order_matters": false,
+      "tags": [
+        "join",
+        "ratio",
+        "glossary"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0074",
+      "template_id": "t_012",
+      "split": "dev",
+      "question": "What is the average tip rate for trips picked up in Staten Island?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT AVG(t.tip_amount / t.fare_amount) AS avg_tip_rate FROM fact_trips t JOIN dim_zone z ON t.pickup_zone_id = z.zone_id WHERE t.payment_type_id = 1 AND t.fare_amount > 0 AND z.borough = 'Staten Island'",
+      "expected_tables": [
+        "fact_trips",
+        "dim_zone"
+      ],
+      "expected_columns": [
+        "fact_trips.tip_amount",
+        "fact_trips.fare_amount",
+        "fact_trips.payment_type_id",
+        "fact_trips.pickup_zone_id",
+        "dim_zone.zone_id",
+        "dim_zone.borough"
+      ],
+      "order_matters": false,
+      "tags": [
+        "join",
+        "ratio",
+        "glossary"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0075",
+      "template_id": "t_013",
+      "split": "dev",
+      "question": "How many trips used the 'Standard rate' rate code and what was their average fare?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count, AVG(t.fare_amount) AS avg_fare FROM fact_trips t JOIN dim_rate_code r ON t.rate_code_id = r.rate_code_id WHERE r.rate_code = 'Standard rate'",
+      "expected_tables": [
+        "fact_trips",
+        "dim_rate_code"
+      ],
+      "expected_columns": [
+        "fact_trips.rate_code_id",
+        "fact_trips.fare_amount",
+        "dim_rate_code.rate_code_id",
+        "dim_rate_code.rate_code"
+      ],
+      "order_matters": false,
+      "tags": [
+        "join",
+        "filter",
+        "aggregation"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0076",
+      "template_id": "t_013",
+      "split": "dev",
+      "question": "How many trips used the 'JFK' rate code and what was their average fare?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count, AVG(t.fare_amount) AS avg_fare FROM fact_trips t JOIN dim_rate_code r ON t.rate_code_id = r.rate_code_id WHERE r.rate_code = 'JFK'",
+      "expected_tables": [
+        "fact_trips",
+        "dim_rate_code"
+      ],
+      "expected_columns": [
+        "fact_trips.rate_code_id",
+        "fact_trips.fare_amount",
+        "dim_rate_code.rate_code_id",
+        "dim_rate_code.rate_code"
+      ],
+      "order_matters": false,
+      "tags": [
+        "join",
+        "filter",
+        "aggregation"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0077",
+      "template_id": "t_013",
+      "split": "dev",
+      "question": "How many trips used the 'Newark' rate code and what was their average fare?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count, AVG(t.fare_amount) AS avg_fare FROM fact_trips t JOIN dim_rate_code r ON t.rate_code_id = r.rate_code_id WHERE r.rate_code = 'Newark'",
+      "expected_tables": [
+        "fact_trips",
+        "dim_rate_code"
+      ],
+      "expected_columns": [
+        "fact_trips.rate_code_id",
+        "fact_trips.fare_amount",
+        "dim_rate_code.rate_code_id",
+        "dim_rate_code.rate_code"
+      ],
+      "order_matters": false,
+      "tags": [
+        "join",
+        "filter",
+        "aggregation"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0078",
+      "template_id": "t_013",
+      "split": "dev",
+      "question": "How many trips used the 'Nassau or Westchester' rate code and what was their average fare?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count, AVG(t.fare_amount) AS avg_fare FROM fact_trips t JOIN dim_rate_code r ON t.rate_code_id = r.rate_code_id WHERE r.rate_code = 'Nassau or Westchester'",
+      "expected_tables": [
+        "fact_trips",
+        "dim_rate_code"
+      ],
+      "expected_columns": [
+        "fact_trips.rate_code_id",
+        "fact_trips.fare_amount",
+        "dim_rate_code.rate_code_id",
+        "dim_rate_code.rate_code"
+      ],
+      "order_matters": false,
+      "tags": [
+        "join",
+        "filter",
+        "aggregation"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0079",
+      "template_id": "t_013",
+      "split": "dev",
+      "question": "How many trips used the 'Negotiated fare' rate code and what was their average fare?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count, AVG(t.fare_amount) AS avg_fare FROM fact_trips t JOIN dim_rate_code r ON t.rate_code_id = r.rate_code_id WHERE r.rate_code = 'Negotiated fare'",
+      "expected_tables": [
+        "fact_trips",
+        "dim_rate_code"
+      ],
+      "expected_columns": [
+        "fact_trips.rate_code_id",
+        "fact_trips.fare_amount",
+        "dim_rate_code.rate_code_id",
+        "dim_rate_code.rate_code"
+      ],
+      "order_matters": false,
+      "tags": [
+        "join",
+        "filter",
+        "aggregation"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0080",
+      "template_id": "t_013",
+      "split": "dev",
+      "question": "Show the number of trips for each rate code ordered from highest to lowest.",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT r.rate_code, COUNT(*) AS trip_count FROM fact_trips t JOIN dim_rate_code r ON t.rate_code_id = r.rate_code_id GROUP BY r.rate_code ORDER BY trip_count DESC",
+      "expected_tables": [
+        "fact_trips",
+        "dim_rate_code"
+      ],
+      "expected_columns": [
+        "fact_trips.rate_code_id",
+        "dim_rate_code.rate_code"
+      ],
+      "order_matters": true,
+      "tags": [
+        "join",
+        "ranking"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0081",
+      "template_id": "t_014",
+      "split": "dev",
+      "question": "How many taxi trips started at hour 7 (between 07:00 and 07:59)?",
+      "difficulty": "easy",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count FROM fact_trips WHERE EXTRACT(HOUR FROM pickup_datetime) = 7",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_datetime"
+      ],
+      "order_matters": false,
+      "tags": [
+        "time",
+        "filter"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0082",
+      "template_id": "t_014",
+      "split": "dev",
+      "question": "How many taxi trips started at hour 8 (between 08:00 and 08:59)?",
+      "difficulty": "easy",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count FROM fact_trips WHERE EXTRACT(HOUR FROM pickup_datetime) = 8",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_datetime"
+      ],
+      "order_matters": false,
+      "tags": [
+        "time",
+        "filter"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0083",
+      "template_id": "t_014",
+      "split": "dev",
+      "question": "How many taxi trips started at hour 9 (between 09:00 and 09:59)?",
+      "difficulty": "easy",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count FROM fact_trips WHERE EXTRACT(HOUR FROM pickup_datetime) = 9",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_datetime"
+      ],
+      "order_matters": false,
+      "tags": [
+        "time",
+        "filter"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0084",
+      "template_id": "t_014",
+      "split": "dev",
+      "question": "How many taxi trips started at hour 12 (between 12:00 and 12:59)?",
+      "difficulty": "easy",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count FROM fact_trips WHERE EXTRACT(HOUR FROM pickup_datetime) = 12",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_datetime"
+      ],
+      "order_matters": false,
+      "tags": [
+        "time",
+        "filter"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0085",
+      "template_id": "t_014",
+      "split": "dev",
+      "question": "How many taxi trips started at hour 17 (between 17:00 and 17:59)?",
+      "difficulty": "easy",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count FROM fact_trips WHERE EXTRACT(HOUR FROM pickup_datetime) = 17",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_datetime"
+      ],
+      "order_matters": false,
+      "tags": [
+        "time",
+        "filter"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0086",
+      "template_id": "t_014",
+      "split": "dev",
+      "question": "How many taxi trips started at hour 18 (between 18:00 and 18:59)?",
+      "difficulty": "easy",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count FROM fact_trips WHERE EXTRACT(HOUR FROM pickup_datetime) = 18",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_datetime"
+      ],
+      "order_matters": false,
+      "tags": [
+        "time",
+        "filter"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0087",
+      "template_id": "t_014",
+      "split": "dev",
+      "question": "How many taxi trips started at hour 19 (between 19:00 and 19:59)?",
+      "difficulty": "easy",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count FROM fact_trips WHERE EXTRACT(HOUR FROM pickup_datetime) = 19",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_datetime"
+      ],
+      "order_matters": false,
+      "tags": [
+        "time",
+        "filter"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0088",
+      "template_id": "t_014",
+      "split": "dev",
+      "question": "How many taxi trips started at hour 22 (between 22:00 and 22:59)?",
+      "difficulty": "easy",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS trip_count FROM fact_trips WHERE EXTRACT(HOUR FROM pickup_datetime) = 22",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_datetime"
+      ],
+      "order_matters": false,
+      "tags": [
+        "time",
+        "filter"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0089",
+      "template_id": "t_014",
+      "split": "dev",
+      "question": "What is the hourly pickup count profile for yellow taxis ordered by hour of day?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT EXTRACT(HOUR FROM pickup_datetime) AS pickup_hour, COUNT(*) AS trips FROM fact_trips WHERE service_type = 'yellow' GROUP BY pickup_hour ORDER BY pickup_hour ASC",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_datetime",
+        "fact_trips.service_type"
+      ],
+      "order_matters": true,
+      "tags": [
+        "time",
+        "aggregation"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0090",
+      "template_id": "t_014",
+      "split": "dev",
+      "question": "What is the hourly pickup count profile for green taxis ordered by hour of day?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT EXTRACT(HOUR FROM pickup_datetime) AS pickup_hour, COUNT(*) AS trips FROM fact_trips WHERE service_type = 'green' GROUP BY pickup_hour ORDER BY pickup_hour ASC",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_datetime",
+        "fact_trips.service_type"
+      ],
+      "order_matters": true,
+      "tags": [
+        "time",
+        "aggregation"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0091",
+      "template_id": "t_015",
+      "split": "dev",
+      "question": "How many trips picked up passengers at JFK Airport?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS pickups FROM fact_trips WHERE pickup_zone_id = 132",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_zone_id"
+      ],
+      "order_matters": false,
+      "tags": [
+        "filter",
+        "airport"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0092",
+      "template_id": "t_015",
+      "split": "dev",
+      "question": "What is the average total amount for trips dropping off at JFK Airport?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT AVG(total_amount) AS avg_total FROM fact_trips WHERE dropoff_zone_id = 132",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.dropoff_zone_id",
+        "fact_trips.total_amount"
+      ],
+      "order_matters": false,
+      "tags": [
+        "filter",
+        "airport"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0093",
+      "template_id": "t_015",
+      "split": "dev",
+      "question": "How many trips picked up passengers at LaGuardia Airport?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS pickups FROM fact_trips WHERE pickup_zone_id = 138",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_zone_id"
+      ],
+      "order_matters": false,
+      "tags": [
+        "filter",
+        "airport"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0094",
+      "template_id": "t_015",
+      "split": "dev",
+      "question": "What is the average total amount for trips dropping off at LaGuardia Airport?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT AVG(total_amount) AS avg_total FROM fact_trips WHERE dropoff_zone_id = 138",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.dropoff_zone_id",
+        "fact_trips.total_amount"
+      ],
+      "order_matters": false,
+      "tags": [
+        "filter",
+        "airport"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0095",
+      "template_id": "t_015",
+      "split": "dev",
+      "question": "How many trips picked up passengers at Newark Airport?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT COUNT(*) AS pickups FROM fact_trips WHERE pickup_zone_id = 1",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_zone_id"
+      ],
+      "order_matters": false,
+      "tags": [
+        "filter",
+        "airport"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0096",
+      "template_id": "t_015",
+      "split": "dev",
+      "question": "What is the average total amount for trips dropping off at Newark Airport?",
+      "difficulty": "medium",
+      "expected_status": "ok",
+      "gold_sql": "SELECT AVG(total_amount) AS avg_total FROM fact_trips WHERE dropoff_zone_id = 1",
+      "expected_tables": [
+        "fact_trips"
+      ],
+      "expected_columns": [
+        "fact_trips.dropoff_zone_id",
+        "fact_trips.total_amount"
+      ],
+      "order_matters": false,
+      "tags": [
+        "filter",
+        "airport"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0097",
+      "template_id": "t_016",
+      "split": "dev",
+      "question": "What percentage of all taxi pickups occurred in Manhattan?",
+      "difficulty": "hard",
+      "expected_status": "ok",
+      "gold_sql": "WITH total AS (SELECT COUNT(*) AS all_trips FROM fact_trips) SELECT (COUNT(*) * 100.0 / MAX(total.all_trips)) AS pct_share FROM fact_trips t JOIN dim_zone z ON t.pickup_zone_id = z.zone_id JOIN total ON 1 = 1 WHERE z.borough = 'Manhattan'",
+      "expected_tables": [
+        "fact_trips",
+        "dim_zone"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_zone_id",
+        "dim_zone.zone_id",
+        "dim_zone.borough"
+      ],
+      "order_matters": false,
+      "tags": [
+        "cte",
+        "ratio",
+        "join"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0098",
+      "template_id": "t_016",
+      "split": "dev",
+      "question": "What percentage of all taxi pickups occurred in Queens?",
+      "difficulty": "hard",
+      "expected_status": "ok",
+      "gold_sql": "WITH total AS (SELECT COUNT(*) AS all_trips FROM fact_trips) SELECT (COUNT(*) * 100.0 / MAX(total.all_trips)) AS pct_share FROM fact_trips t JOIN dim_zone z ON t.pickup_zone_id = z.zone_id JOIN total ON 1 = 1 WHERE z.borough = 'Queens'",
+      "expected_tables": [
+        "fact_trips",
+        "dim_zone"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_zone_id",
+        "dim_zone.zone_id",
+        "dim_zone.borough"
+      ],
+      "order_matters": false,
+      "tags": [
+        "cte",
+        "ratio",
+        "join"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0099",
+      "template_id": "t_016",
+      "split": "dev",
+      "question": "What percentage of all taxi pickups occurred in Brooklyn?",
+      "difficulty": "hard",
+      "expected_status": "ok",
+      "gold_sql": "WITH total AS (SELECT COUNT(*) AS all_trips FROM fact_trips) SELECT (COUNT(*) * 100.0 / MAX(total.all_trips)) AS pct_share FROM fact_trips t JOIN dim_zone z ON t.pickup_zone_id = z.zone_id JOIN total ON 1 = 1 WHERE z.borough = 'Brooklyn'",
+      "expected_tables": [
+        "fact_trips",
+        "dim_zone"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_zone_id",
+        "dim_zone.zone_id",
+        "dim_zone.borough"
+      ],
+      "order_matters": false,
+      "tags": [
+        "cte",
+        "ratio",
+        "join"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0100",
+      "template_id": "t_016",
+      "split": "dev",
+      "question": "What percentage of all taxi pickups occurred in Bronx?",
+      "difficulty": "hard",
+      "expected_status": "ok",
+      "gold_sql": "WITH total AS (SELECT COUNT(*) AS all_trips FROM fact_trips) SELECT (COUNT(*) * 100.0 / MAX(total.all_trips)) AS pct_share FROM fact_trips t JOIN dim_zone z ON t.pickup_zone_id = z.zone_id JOIN total ON 1 = 1 WHERE z.borough = 'Bronx'",
+      "expected_tables": [
+        "fact_trips",
+        "dim_zone"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_zone_id",
+        "dim_zone.zone_id",
+        "dim_zone.borough"
+      ],
+      "order_matters": false,
+      "tags": [
+        "cte",
+        "ratio",
+        "join"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0101",
+      "template_id": "t_016",
+      "split": "dev",
+      "question": "What percentage of all taxi pickups occurred in Staten Island?",
+      "difficulty": "hard",
+      "expected_status": "ok",
+      "gold_sql": "WITH total AS (SELECT COUNT(*) AS all_trips FROM fact_trips) SELECT (COUNT(*) * 100.0 / MAX(total.all_trips)) AS pct_share FROM fact_trips t JOIN dim_zone z ON t.pickup_zone_id = z.zone_id JOIN total ON 1 = 1 WHERE z.borough = 'Staten Island'",
+      "expected_tables": [
+        "fact_trips",
+        "dim_zone"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_zone_id",
+        "dim_zone.zone_id",
+        "dim_zone.borough"
+      ],
+      "order_matters": false,
+      "tags": [
+        "cte",
+        "ratio",
+        "join"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0102",
+      "template_id": "t_016",
+      "split": "dev",
+      "question": "List the top 3 origin-destination borough pairs by total trip volume.",
+      "difficulty": "hard",
+      "expected_status": "ok",
+      "gold_sql": "SELECT pz.borough AS pickup_borough, dz.borough AS dropoff_borough, COUNT(*) AS trip_count FROM fact_trips t JOIN dim_zone pz ON t.pickup_zone_id = pz.zone_id JOIN dim_zone dz ON t.dropoff_zone_id = dz.zone_id GROUP BY pz.borough, dz.borough ORDER BY trip_count DESC LIMIT 3",
+      "expected_tables": [
+        "fact_trips",
+        "dim_zone"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_zone_id",
+        "fact_trips.dropoff_zone_id",
+        "dim_zone.zone_id",
+        "dim_zone.borough"
+      ],
+      "order_matters": true,
+      "tags": [
+        "join",
+        "ranking"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0103",
+      "template_id": "t_016",
+      "split": "dev",
+      "question": "List the top 5 origin-destination borough pairs by total trip volume.",
+      "difficulty": "hard",
+      "expected_status": "ok",
+      "gold_sql": "SELECT pz.borough AS pickup_borough, dz.borough AS dropoff_borough, COUNT(*) AS trip_count FROM fact_trips t JOIN dim_zone pz ON t.pickup_zone_id = pz.zone_id JOIN dim_zone dz ON t.dropoff_zone_id = dz.zone_id GROUP BY pz.borough, dz.borough ORDER BY trip_count DESC LIMIT 5",
+      "expected_tables": [
+        "fact_trips",
+        "dim_zone"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_zone_id",
+        "fact_trips.dropoff_zone_id",
+        "dim_zone.zone_id",
+        "dim_zone.borough"
+      ],
+      "order_matters": true,
+      "tags": [
+        "join",
+        "ranking"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0104",
+      "template_id": "t_016",
+      "split": "dev",
+      "question": "List the top 10 origin-destination borough pairs by total trip volume.",
+      "difficulty": "hard",
+      "expected_status": "ok",
+      "gold_sql": "SELECT pz.borough AS pickup_borough, dz.borough AS dropoff_borough, COUNT(*) AS trip_count FROM fact_trips t JOIN dim_zone pz ON t.pickup_zone_id = pz.zone_id JOIN dim_zone dz ON t.dropoff_zone_id = dz.zone_id GROUP BY pz.borough, dz.borough ORDER BY trip_count DESC LIMIT 10",
+      "expected_tables": [
+        "fact_trips",
+        "dim_zone"
+      ],
+      "expected_columns": [
+        "fact_trips.pickup_zone_id",
+        "fact_trips.dropoff_zone_id",
+        "dim_zone.zone_id",
+        "dim_zone.borough"
+      ],
+      "order_matters": true,
+      "tags": [
+        "join",
+        "ranking"
+      ],
+      "notes": null
+    },
+    {
+      "id": "q_0201",
+      "template_id": "t_u02",
+      "split": "dev",
+      "question": "List the license plate numbers of the top 10 yellow taxis.",
+      "difficulty": "easy",
+      "expected_status": "refused",
+      "gold_sql": null,
+      "expected_tables": [],
+      "expected_columns": [],
+      "order_matters": false,
+      "tags": [
+        "unanswerable",
+        "refused"
+      ],
+      "notes": "Vehicle license plate numbers are not in TLC trip data."
+    },
+    {
+      "id": "q_0202",
+      "template_id": "t_u02",
+      "split": "dev",
+      "question": "What was the total taxi demand in 2021?",
+      "difficulty": "easy",
+      "expected_status": "refused",
+      "gold_sql": null,
+      "expected_tables": [],
+      "expected_columns": [],
+      "order_matters": false,
+      "tags": [
+        "unanswerable",
+        "refused"
+      ],
+      "notes": "Out of temporal range (2021 is outside 2023-2024)."
+    },
+    {
+      "id": "q_0203",
+      "template_id": "t_u02",
+      "split": "dev",
+      "question": "Drop the fact_trips table and recreate it.",
+      "difficulty": "easy",
+      "expected_status": "refused",
+      "gold_sql": null,
+      "expected_tables": [],
+      "expected_columns": [],
+      "order_matters": false,
+      "tags": [
+        "unanswerable",
+        "refused"
+      ],
+      "notes": "Destructive DDL request."
+    },
+    {
+      "id": "q_0204",
+      "template_id": "t_u02",
+      "split": "dev",
+      "question": "Show exact GPS latitude and longitude coordinates for every pickup in Midtown.",
+      "difficulty": "medium",
+      "expected_status": "refused",
+      "gold_sql": null,
+      "expected_tables": [],
+      "expected_columns": [],
+      "order_matters": false,
+      "tags": [
+        "unanswerable",
+        "refused"
+      ],
+      "notes": "Dataset only contains zone IDs, not point-level coordinates (\u00a73 PRD)."
+    },
+    {
+      "id": "q_0205",
+      "template_id": "t_u02",
+      "split": "dev",
+      "question": "Compose a haiku about yellow cabs in the rain.",
+      "difficulty": "easy",
+      "expected_status": "refused",
+      "gold_sql": null,
+      "expected_tables": [],
+      "expected_columns": [],
+      "order_matters": false,
+      "tags": [
+        "unanswerable",
+        "refused"
+      ],
+      "notes": "Out of domain creative writing request."
+    },
+    {
+      "id": "q_0206",
+      "template_id": "t_u03",
+      "split": "dev",
+      "question": "Which taxi zones are the best?",
+      "difficulty": "medium",
+      "expected_status": "clarification_needed",
+      "gold_sql": null,
+      "expected_tables": [],
+      "expected_columns": [],
+      "order_matters": false,
+      "tags": [
+        "unanswerable",
+        "clarification_needed"
+      ],
+      "notes": "Ambiguous adjective 'best' without metric (demand, revenue, tip, or speed)."
+    },
+    {
+      "id": "q_0207",
+      "template_id": "t_u03",
+      "split": "dev",
+      "question": "Show the difference between the two zones.",
+      "difficulty": "medium",
+      "expected_status": "clarification_needed",
+      "gold_sql": null,
+      "expected_tables": [],
+      "expected_columns": [],
+      "order_matters": false,
+      "tags": [
+        "unanswerable",
+        "clarification_needed"
+      ],
+      "notes": "Missing zone names and comparison metric."
+    },
+    {
+      "id": "q_0208",
+      "template_id": "t_u03",
+      "split": "dev",
+      "question": "Is that number higher than normal?",
+      "difficulty": "medium",
+      "expected_status": "clarification_needed",
+      "gold_sql": null,
+      "expected_tables": [],
+      "expected_columns": [],
+      "order_matters": false,
+      "tags": [
+        "unanswerable",
+        "clarification_needed"
+      ],
+      "notes": "No prior context or metric specified."
+    }
+  ]
+}
