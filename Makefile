@@ -1,4 +1,4 @@
-.PHONY: setup download-sample download-full download-weather generate-dims verify-raw ingest lint test
+.PHONY: setup download-sample download-full download-weather generate-dims verify-raw ingest benchmark-v0 eval-smoke eval-exp-a lint test
 
 PYTHON ?= python
 
@@ -27,6 +27,15 @@ verify-raw:
 
 ingest:
 	$(PYTHON) -m data.preprocessing.build_duckdb
+
+benchmark-v0:
+	$(PYTHON) -m evaluation.benchmark.generate_v0
+
+eval-smoke:
+	$(PYTHON) -m evaluation.runner --split dev --limit 30 --oracle
+
+eval-exp-a:
+	$(PYTHON) -m evaluation.runner --split test
 
 lint:
 	$(PYTHON) -m ruff check .
