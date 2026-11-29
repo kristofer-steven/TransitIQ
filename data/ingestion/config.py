@@ -14,6 +14,7 @@ class IngestionSettings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        populate_by_name=True,
     )
 
     data_dir: Path = Field(default=Path("data"), validation_alias="TRANSITIQ_DATA_DIR")
