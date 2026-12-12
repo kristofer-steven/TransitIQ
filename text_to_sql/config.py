@@ -11,6 +11,8 @@ LLMProviderType = Literal["gemini", "openai", "mock"]
 
 # Estimated USD pricing per 1,000,000 tokens (input, output) for cost tracking (§11.2 & §17 PRD)
 MODEL_PRICING_PER_1M_TOKENS: dict[str, tuple[float, float]] = {
+    "gemini-3.1-flash-lite": (0.075, 0.30),
+    "gemini-3-flash-preview": (0.15, 0.60),
     "gemini-2.5-flash": (0.15, 0.60),
     "gemini-2.0-flash": (0.10, 0.40),
     "gemini-1.5-flash": (0.075, 0.30),
@@ -35,7 +37,7 @@ class TextToSQLSettings(BaseSettings):
         validation_alias="LLM_PROVIDER",
     )
     llm_model: str = Field(
-        default="gemini-2.5-flash",
+        default="gemini-3.1-flash-lite",
         validation_alias="LLM_MODEL",
     )
     llm_temperature: float = Field(

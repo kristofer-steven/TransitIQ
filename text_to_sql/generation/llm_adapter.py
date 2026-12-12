@@ -113,6 +113,10 @@ class GeminiLLMAdapter(BaseLLMAdapter):
             raise RuntimeError("GEMINI_API_KEY is not configured in environment or .env.")
 
         url = f"{self.BASE_URL}/{self.cfg.llm_model}:generateContent"
+        headers = {
+            "x-goog-api-key": self.cfg.gemini_api_key,
+            "Content-Type": "application/json",
+        }
         body: dict[str, Any] = {
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {
@@ -122,13 +126,17 @@ class GeminiLLMAdapter(BaseLLMAdapter):
         }
 
         timeout = httpx.Timeout(connect=10.0, read=60.0, write=15.0, pool=10.0)
-        with httpx.Client(timeout=timeout) as client:
-            response = client.post(
-                url,
-                params={"key": self.cfg.gemini_api_key},
-                json=body,
-            )
-            response.raise_for_status()
+        with httpx.Client(timeout=timeout, headers=headers) as client:
+            response = client.post(url, json=body)
+            if response.is_error:
+                try:
+                    err_detail = response.json().get("error", {}).get("message", response.text)
+                except Exception:
+                    err_detail = response.text
+                raise RuntimeError(
+                    f"Gemini API HTTP {response.status_code} for model '{self.cfg.llm_model}': "
+                    f"{err_detail}"
+                )
             data = response.json()
 
         candidates = data.get("candidates") or []
