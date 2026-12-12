@@ -131,14 +131,18 @@ def test_mvp_ablation_runner_smoke(tmp_path: Path) -> None:
     cfg = _create_mini_raw_environment(tmp_path)
     build_star_schema(cfg=cfg)
 
+    out_dir = tmp_path / "experiments"
     summary = run_mvp_ablation(
         split="dev",
         limit=10,
         use_oracle=True,
         benchmark_version="v1",
+        output_dir=out_dir,
         db_path=cfg.duckdb_path,
     )
 
+    assert (out_dir / "MVP_ABLATION_REPORT.md").is_file()
+    assert (out_dir / "mvp_ablation_report.json").is_file()
     assert set(summary["experiments"].keys()) == {"A", "B", "C", "D"}
     for exp_key in ("A", "B", "C", "D"):
         m = summary["experiments"][exp_key]["metrics"]

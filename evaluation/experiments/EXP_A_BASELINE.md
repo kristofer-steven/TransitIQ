@@ -1,7 +1,7 @@
 # Experiment A — LLM + Full Schema — Evaluation Report
 
-**Generated At (UTC):** `2026-12-12T10:14:38.228699+00:00`  
-**Split:** `dev_smoke_10` (10 questions: 10 answerable, 0 unanswerable)  
+**Generated At (UTC):** `2026-12-12T10:43:07.079901+00:00`  
+**Split:** `dev` (151 questions: 132 answerable, 19 unanswerable)  
 **Provider / Model:** `mock` / `gemini-2.5-flash` (temperature=0.0)  
 **Prompt Version:** `v1_full_schema`
 
@@ -13,21 +13,21 @@
 | **SQL Validity** | **100.00%** | >= 97.0% |
 | **Refusal / Clarification Accuracy** | **100.00%** | >= 90.0% |
 | Schema-Linking Table Recall | 100.00% | >= 95.0% |
-| Schema-Linking Table Precision | 11.11% | reported |
+| Schema-Linking Table Precision | 18.85% | reported |
 | Schema-Linking Column Recall | 100.00% | >= 95.0% |
 | **Unsafe SQL Executed** | **0** | **0 (hard requirement)** |
 | Exact Match (normalized SQL) | 100.00% | reported |
-| Latency p50 / p95 (ms) | 21.44 / 28.16 | <= 4000 / <= 10000 |
-| Avg Tokens (prompt / completion) | 4227.5 / 72.2 | reported |
-| Avg Cost per Question (USD) | $0.000678 | <= $0.01 |
+| Latency p50 / p95 (ms) | 41.65 / 53.94 | <= 4000 / <= 10000 |
+| Avg Tokens (prompt / completion) | 4229.3 / 97.9 | reported |
+| Avg Cost per Question (USD) | $0.000693 | <= $0.01 |
 
 ## 2. Execution Accuracy by Difficulty
 
 | Difficulty | Answerable Questions | EX Hits | Execution Accuracy (%) | MVP Target |
 | :--- | ---: | ---: | ---: | :--- |
-| `easy` | 10 | 10 | **100.00%** | >= 90.0% |
-| `medium` | 0 | 0 | **0.00%** | >= 80.0% |
-| `hard` | 0 | 0 | **0.00%** | >= 60.0% |
+| `easy` | 27 | 27 | **100.00%** | >= 90.0% |
+| `medium` | 87 | 87 | **100.00%** | >= 80.0% |
+| `hard` | 18 | 18 | **100.00%** | >= 60.0% |
 
 ## 3. Failure Category Breakdown
 

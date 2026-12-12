@@ -412,6 +412,7 @@ def run_experiment(
     use_oracle: bool = False,
     benchmark_version: str = "v0",
     output_stem: str | None = None,
+    output_dir: Path | None = None,
     db_path: Path | None = None,
     cfg: TextToSQLSettings = t2s_settings,
 ) -> dict[str, Any]:
@@ -445,9 +446,10 @@ def run_experiment(
     )
 
     stem = output_stem or EXPERIMENT_DEFAULT_STEMS[experiment]
-    EXPERIMENTS_DIR.mkdir(parents=True, exist_ok=True)
-    json_path = EXPERIMENTS_DIR / f"{stem}.json"
-    md_path = EXPERIMENTS_DIR / f"{stem.upper()}.md"
+    target_dir = output_dir or EXPERIMENTS_DIR
+    target_dir.mkdir(parents=True, exist_ok=True)
+    json_path = target_dir / f"{stem}.json"
+    md_path = target_dir / f"{stem.upper()}.md"
 
     json_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     md_path.write_text(render_experiment_markdown(report), encoding="utf-8")

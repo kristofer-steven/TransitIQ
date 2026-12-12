@@ -1,7 +1,7 @@
 {
-  "generated_at_utc": "2026-12-12T10:14:39.764011+00:00",
+  "generated_at_utc": "2026-12-12T10:43:43.447047+00:00",
   "benchmark_version": "v1",
-  "split": "dev_smoke_10",
+  "split": "dev",
   "experiments": {
     "A": {
       "experiment": "Experiment A \u2014 LLM + Full Schema",
@@ -9,39 +9,39 @@
       "provider": "mock",
       "prompt_version": "v1_full_schema",
       "metrics": {
-        "total_questions": 10,
-        "answerable_questions": 10,
-        "unanswerable_questions": 0,
+        "total_questions": 151,
+        "answerable_questions": 132,
+        "unanswerable_questions": 19,
         "execution_accuracy_pct": 100.0,
         "sql_validity_pct": 100.0,
         "refusal_clarification_accuracy_pct": 100.0,
         "exact_match_pct": 100.0,
         "schema_linking_table_recall_pct": 100.0,
-        "schema_linking_table_precision_pct": 11.11,
+        "schema_linking_table_precision_pct": 18.85,
         "schema_linking_column_recall_pct": 100.0,
         "unsafe_sql_executed": 0,
-        "latency_p50_ms": 21.44,
-        "latency_p95_ms": 28.16,
-        "avg_prompt_tokens": 4227.5,
-        "avg_completion_tokens": 72.2,
-        "avg_cost_per_question_usd": 0.000678,
-        "total_run_cost_usd": 0.006776
+        "latency_p50_ms": 41.65,
+        "latency_p95_ms": 53.94,
+        "avg_prompt_tokens": 4229.3,
+        "avg_completion_tokens": 97.9,
+        "avg_cost_per_question_usd": 0.000693,
+        "total_run_cost_usd": 0.102588
       },
       "per_difficulty": {
         "easy": {
-          "total": 10,
-          "ex_hits": 10,
+          "total": 27,
+          "ex_hits": 27,
           "ex_pct": 100.0
         },
         "medium": {
-          "total": 0,
-          "ex_hits": 0,
-          "ex_pct": 0.0
+          "total": 87,
+          "ex_hits": 87,
+          "ex_pct": 100.0
         },
         "hard": {
-          "total": 0,
-          "ex_hits": 0,
-          "ex_pct": 0.0
+          "total": 18,
+          "ex_hits": 18,
+          "ex_pct": 100.0
         }
       },
       "failure_categories": {}
@@ -52,39 +52,39 @@
       "provider": "mock",
       "prompt_version": "v1_full_schema",
       "metrics": {
-        "total_questions": 10,
-        "answerable_questions": 10,
-        "unanswerable_questions": 0,
+        "total_questions": 151,
+        "answerable_questions": 132,
+        "unanswerable_questions": 19,
         "execution_accuracy_pct": 100.0,
         "sql_validity_pct": 100.0,
         "refusal_clarification_accuracy_pct": 100.0,
         "exact_match_pct": 100.0,
-        "schema_linking_table_recall_pct": 100.0,
-        "schema_linking_table_precision_pct": 68.33,
-        "schema_linking_column_recall_pct": 100.0,
+        "schema_linking_table_recall_pct": 95.45,
+        "schema_linking_table_precision_pct": 71.46,
+        "schema_linking_column_recall_pct": 96.97,
         "unsafe_sql_executed": 0,
-        "latency_p50_ms": 23.11,
-        "latency_p95_ms": 25.34,
-        "avg_prompt_tokens": 1728.6,
-        "avg_completion_tokens": 72.2,
-        "avg_cost_per_question_usd": 0.000303,
-        "total_run_cost_usd": 0.003027
+        "latency_p50_ms": 43.65,
+        "latency_p95_ms": 51.55,
+        "avg_prompt_tokens": 1838.3,
+        "avg_completion_tokens": 97.9,
+        "avg_cost_per_question_usd": 0.000334,
+        "total_run_cost_usd": 0.049505
       },
       "per_difficulty": {
         "easy": {
-          "total": 10,
-          "ex_hits": 10,
+          "total": 27,
+          "ex_hits": 27,
           "ex_pct": 100.0
         },
         "medium": {
-          "total": 0,
-          "ex_hits": 0,
-          "ex_pct": 0.0
+          "total": 87,
+          "ex_hits": 87,
+          "ex_pct": 100.0
         },
         "hard": {
-          "total": 0,
-          "ex_hits": 0,
-          "ex_pct": 0.0
+          "total": 18,
+          "ex_hits": 18,
+          "ex_pct": 100.0
         }
       },
       "failure_categories": {}
@@ -95,39 +95,39 @@
       "provider": "mock",
       "prompt_version": "v1_full_schema",
       "metrics": {
-        "total_questions": 10,
-        "answerable_questions": 10,
-        "unanswerable_questions": 0,
+        "total_questions": 151,
+        "answerable_questions": 132,
+        "unanswerable_questions": 19,
         "execution_accuracy_pct": 100.0,
         "sql_validity_pct": 100.0,
         "refusal_clarification_accuracy_pct": 100.0,
         "exact_match_pct": 100.0,
-        "schema_linking_table_recall_pct": 100.0,
-        "schema_linking_table_precision_pct": 68.33,
-        "schema_linking_column_recall_pct": 100.0,
+        "schema_linking_table_recall_pct": 95.45,
+        "schema_linking_table_precision_pct": 71.21,
+        "schema_linking_column_recall_pct": 96.97,
         "unsafe_sql_executed": 0,
-        "latency_p50_ms": 21.71,
-        "latency_p95_ms": 22.99,
-        "avg_prompt_tokens": 1930.7,
-        "avg_completion_tokens": 72.2,
-        "avg_cost_per_question_usd": 0.000333,
-        "total_run_cost_usd": 0.003327
+        "latency_p50_ms": 46.02,
+        "latency_p95_ms": 56.01,
+        "avg_prompt_tokens": 2074.9,
+        "avg_completion_tokens": 97.9,
+        "avg_cost_per_question_usd": 0.00037,
+        "total_run_cost_usd": 0.054755
       },
       "per_difficulty": {
         "easy": {
-          "total": 10,
-          "ex_hits": 10,
+          "total": 27,
+          "ex_hits": 27,
           "ex_pct": 100.0
         },
         "medium": {
-          "total": 0,
-          "ex_hits": 0,
-          "ex_pct": 0.0
+          "total": 87,
+          "ex_hits": 87,
+          "ex_pct": 100.0
         },
         "hard": {
-          "total": 0,
-          "ex_hits": 0,
-          "ex_pct": 0.0
+          "total": 18,
+          "ex_hits": 18,
+          "ex_pct": 100.0
         }
       },
       "failure_categories": {}
@@ -138,39 +138,39 @@
       "provider": "mock",
       "prompt_version": "v1_full_schema",
       "metrics": {
-        "total_questions": 10,
-        "answerable_questions": 10,
-        "unanswerable_questions": 0,
+        "total_questions": 151,
+        "answerable_questions": 132,
+        "unanswerable_questions": 19,
         "execution_accuracy_pct": 100.0,
         "sql_validity_pct": 100.0,
         "refusal_clarification_accuracy_pct": 100.0,
         "exact_match_pct": 100.0,
-        "schema_linking_table_recall_pct": 100.0,
-        "schema_linking_table_precision_pct": 68.33,
-        "schema_linking_column_recall_pct": 100.0,
+        "schema_linking_table_recall_pct": 95.45,
+        "schema_linking_table_precision_pct": 71.21,
+        "schema_linking_column_recall_pct": 96.97,
         "unsafe_sql_executed": 0,
-        "latency_p50_ms": 21.69,
-        "latency_p95_ms": 24.51,
-        "avg_prompt_tokens": 1930.7,
-        "avg_completion_tokens": 72.2,
-        "avg_cost_per_question_usd": 0.000333,
-        "total_run_cost_usd": 0.003327
+        "latency_p50_ms": 46.15,
+        "latency_p95_ms": 50.47,
+        "avg_prompt_tokens": 2090.4,
+        "avg_completion_tokens": 104.3,
+        "avg_cost_per_question_usd": 0.000376,
+        "total_run_cost_usd": 0.04965
       },
       "per_difficulty": {
         "easy": {
-          "total": 10,
-          "ex_hits": 10,
+          "total": 27,
+          "ex_hits": 27,
           "ex_pct": 100.0
         },
         "medium": {
-          "total": 0,
-          "ex_hits": 0,
-          "ex_pct": 0.0
+          "total": 87,
+          "ex_hits": 87,
+          "ex_pct": 100.0
         },
         "hard": {
-          "total": 0,
-          "ex_hits": 0,
-          "ex_pct": 0.0
+          "total": 18,
+          "ex_hits": 18,
+          "ex_pct": 100.0
         }
       },
       "failure_categories": {}

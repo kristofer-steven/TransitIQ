@@ -74,9 +74,11 @@ def run_mvp_ablation(
     limit: int | None = None,
     use_oracle: bool = False,
     benchmark_version: str = "v1",
+    output_dir: Path | None = None,
     db_path: Path | None = None,
 ) -> dict[str, Any]:
     """Execute Experiments A, B, C, and D sequentially and save combined ablation reports."""
+    target_dir = output_dir or EXPERIMENTS_DIR
     experiments_out: dict[str, dict[str, Any]] = {}
     for exp_mode in MVP_EXPERIMENTS:
         report = run_experiment(
@@ -85,6 +87,7 @@ def run_mvp_ablation(
             limit=limit,
             use_oracle=use_oracle,
             benchmark_version=benchmark_version,
+            output_dir=target_dir,
             db_path=db_path,
         )
         experiments_out[exp_mode] = {
@@ -105,9 +108,9 @@ def run_mvp_ablation(
         "experiments": experiments_out,
     }
 
-    EXPERIMENTS_DIR.mkdir(parents=True, exist_ok=True)
-    json_path = EXPERIMENTS_DIR / "mvp_ablation_report.json"
-    md_path = EXPERIMENTS_DIR / "MVP_ABLATION_REPORT.md"
+    target_dir.mkdir(parents=True, exist_ok=True)
+    json_path = target_dir / "mvp_ablation_report.json"
+    md_path = target_dir / "MVP_ABLATION_REPORT.md"
 
     json_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     md_path.write_text(render_ablation_markdown(summary), encoding="utf-8")
