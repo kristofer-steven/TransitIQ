@@ -1,4 +1,4 @@
-.PHONY: setup download-sample download-full download-weather generate-dims verify-raw ingest benchmark-v0 benchmark-v1 eval-smoke eval-ablation eval-exp-a eval-exp-b eval-exp-c eval-exp-d run-api lint test
+.PHONY: setup download-sample download-full download-weather generate-dims verify-raw ingest benchmark-v0 benchmark-v1 eval-smoke eval-ablation eval-exp-a eval-exp-b eval-exp-c eval-exp-d run-api run-ui up down lint test
 
 PYTHON ?= python
 
@@ -54,6 +54,15 @@ eval-exp-d:
 
 run-api:
 	$(PYTHON) -m uvicorn backend.api.main:app --host 0.0.0.0 --port 8000 --reload
+
+run-ui:
+	$(PYTHON) -m streamlit run frontend/app.py --server.port 8501
+
+up:
+	docker compose up --build -d
+
+down:
+	docker compose down
 
 lint:
 	$(PYTHON) -m ruff check .

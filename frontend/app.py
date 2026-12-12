@@ -1,0 +1,162 @@
+"""Streamlit interactive analytics UI for TransitIQ (MVP, §6 F-001/F-006/F-007 & §14 PRD)."""
+
+from __future__ import annotations
+
+import os
+from typing import Any
+
+import httpx
+import streamlit as st
+
+from frontend.charts import build_plotly_figure
+
+DEFAULT_API_URL = os.getenv("TRANSITIQ_API_URL", "http://localhost:8000")
+
+SAMPLE_QUESTIONS: list[str] = [
+    "Which top 10 taxi zones have the highest pickup demand during evening peak?",
+    "Compare average trip distance across all pickup boroughs.",
+    "What is the hourly pickup count profile for yellow taxis ordered by hour of day?",
+    "What is the average tip for credit card trips starting in Manhattan?",
+    "How many taxi trips occurred on days with precipitation greater than 0.1 inches?",
+    "How many taxi trips occurred in 2019?",
+]
+
+
+def _query_backend(api_url: str, question: str) -> dict[str, Any]:
+    """Submit a natural-language question to the FastAPI POST /api/v1/query endpoint."""
+    url = f"{api_url.rstrip('/')}/api/v1/query"
+    with httpx.Client(timeout=httpx.Timeout(60.0)) as client:
+        resp = client.post(url, json={"question": question, "conversation_id": None})
+        resp.raise_for_status()
+        return dict(resp.json())
+
+
+def _check_backend_health(api_url: str) -> dict[str, Any] | None:
+    """Probe GET /api/v1/health on the FastAPI backend."""
+    url = f"{api_url.rstrip('/')}/api/v1/health"
+    try:
+        with httpx.Client(timeout=httpx.Timeout(5.0)) as client:
+            resp = client.get(url)
+            if resp.status_code == 200:
+                return dict(resp.json())
+    except Exception:
+        return None
+    return None
+
+
+def main() -> None:
+    """Render the TransitIQ Streamlit web application."""
+    st.set_page_config(
+        page_title="TransitIQ — Urban Mobility Intelligence",
+        page_icon="🚕",
+        layout="wide",
+    )
+
+    st.title("🚕 TransitIQ — Natural Language Urban Mobility Intelligence")
+    st.caption(
+        "Ask analytical questions over NYC TLC Yellow & Green Taxi data (2023–2024) "
+        "powered by Hybrid RAG, sqlglot AST Security Validation, Self-Correction, and DuckDB."
+    )
+
+    with st.sidebar:
+        st.header("System Configuration")
+        api_url = st.text_input("FastAPI Backend URL", value=DEFAULT_API_URL)
+        health = _check_backend_health(api_url)
+        if health and health.get("status") == "ok":
+            st.success(
+                f"Backend Connected | `fact_trips`: {health.get('fact_trips_count', 0):,} rows"
+            )
+        else:
+            st.warning(
+                "Backend unreachable. Start the API with `make run-api` or `make up`."
+            )
+
+        st.divider()
+        st.subheader("Sample Questions")
+        for idx, sample in enumerate(SAMPLE_QUESTIONS):
+            if st.button(sample, key=f"sample_{idx}", use_container_width=True):
+                st.session_state["question_input"] = sample
+
+    question = st.text_input(
+        "Ask a question about NYC taxi demand, fares, tips, zones, or weather:",
+        key="question_input",
+        placeholder="e.g., Which zones had the highest demand during evening peak?",
+    )
+
+    run_clicked = st.button("Run Analysis", type="primary")
+    if run_clicked and question.strip():
+        with st.spinner("Generating, validating, and executing DuckDB SQL..."):
+            try:
+                data = _query_backend(api_url, question.strip())
+            except httpx.HTTPStatusError as exc:
+                st.error(f"API error ({exc.response.status_code}): {exc.response.text}")
+                return
+            except Exception as exc:
+                st.error(f"Could not reach TransitIQ API at {api_url}: {exc}")
+                return
+
+        status = data.get("status", "error")
+
+        if status == "refused":
+            reason = data.get("refusal_reason") or data.get("explanation")
+            st.warning(f"**Request Refused:** {reason}")
+            return
+
+        if status == "clarification_needed":
+            st.info(
+                f"**Clarification Needed:** "
+                f"{data.get('clarification_question') or data.get('explanation')}"
+            )
+            return
+
+        if status == "error":
+            st.error(f"**Execution Error:** {data.get('error') or data.get('explanation')}")
+            if data.get("sql"):
+                with st.expander("Inspect Last Generated SQL"):
+                    st.code(data["sql"], language="sql")
+            return
+
+        # Status == "ok"
+        st.subheader("Insight")
+        st.markdown(data.get("explanation", ""))
+
+        assumptions = data.get("assumptions") or []
+        if assumptions:
+            st.caption(
+                f"**As-Of Date:** `{data.get('as_of_date')}` | "
+                f"**Assumptions:** " + " • ".join(assumptions)
+            )
+
+        viz = data.get("visualization")
+        columns = data.get("columns") or []
+        rows = data.get("rows") or []
+
+        if viz and viz.get("type") == "metric":
+            st.metric(
+                label=str(viz.get("metric_label") or "Result"),
+                value=str(viz.get("metric_value")),
+            )
+        else:
+            fig = build_plotly_figure(viz, columns, rows)
+            if fig is not None:
+                st.plotly_chart(fig, use_container_width=True)
+
+        if data.get("truncated"):
+            st.warning("Results were truncated at the safety limit of 1,000 rows.")
+
+        if columns and rows:
+            st.subheader(f"Result Table ({data.get('row_count', len(rows)):,} rows)")
+            table_records = [dict(zip(columns, r, strict=False)) for r in rows]
+            st.dataframe(table_records, use_container_width=True)
+
+        with st.expander("SQL Query & Execution Telemetry"):
+            st.code(data.get("sql") or "", language="sql")
+            col1, col2, col3, col4 = st.columns(4)
+            col1.metric("Request ID", str(data.get("request_id", "-")))
+            col2.metric("DuckDB Exec (ms)", f"{data.get('execution_time_ms', 0.0):.2f}")
+            col3.metric("Total Latency (ms)", f"{data.get('total_latency_ms', 0.0):.2f}")
+            col4.metric("Self-Correction Retries", str(data.get("correction_attempts", 0)))
+
+
+if __name__ == "__main__":
+    main()
