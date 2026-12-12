@@ -1,4 +1,4 @@
-.PHONY: setup download-sample download-full download-weather generate-dims verify-raw ingest benchmark-v0 eval-smoke eval-exp-a lint test
+.PHONY: setup download-sample download-full download-weather generate-dims verify-raw ingest benchmark-v0 benchmark-v1 eval-smoke eval-ablation eval-exp-a eval-exp-b eval-exp-c eval-exp-d lint test
 
 PYTHON ?= python
 
@@ -31,19 +31,26 @@ ingest:
 benchmark-v0:
 	$(PYTHON) -m evaluation.benchmark.generate_v0
 
+benchmark-v1:
+	$(PYTHON) -m evaluation.benchmark.generate_v1
+
 eval-smoke:
-	$(PYTHON) -m evaluation.runner --experiment A --split dev --limit 30 --oracle
-	$(PYTHON) -m evaluation.runner --experiment B --split dev --limit 30 --oracle
-	$(PYTHON) -m evaluation.runner --experiment C --split dev --limit 30 --oracle
+	$(PYTHON) -m evaluation.ablation --benchmark v1 --split dev --limit 30 --oracle
+
+eval-ablation:
+	$(PYTHON) -m evaluation.ablation --benchmark v1 --split test
 
 eval-exp-a:
-	$(PYTHON) -m evaluation.runner --experiment A --split test
+	$(PYTHON) -m evaluation.runner --experiment A --benchmark v1 --split test
 
 eval-exp-b:
-	$(PYTHON) -m evaluation.runner --experiment B --split test
+	$(PYTHON) -m evaluation.runner --experiment B --benchmark v1 --split test
 
 eval-exp-c:
-	$(PYTHON) -m evaluation.runner --experiment C --split test
+	$(PYTHON) -m evaluation.runner --experiment C --benchmark v1 --split test
+
+eval-exp-d:
+	$(PYTHON) -m evaluation.runner --experiment D --benchmark v1 --split test
 
 lint:
 	$(PYTHON) -m ruff check .

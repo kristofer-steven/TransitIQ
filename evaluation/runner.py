@@ -16,6 +16,10 @@ from evaluation.benchmark.generate_v0 import (
     DEFAULT_BENCHMARK_V0_DIR,
     build_benchmark_v0,
 )
+from evaluation.benchmark.generate_v1 import (
+    DEFAULT_BENCHMARK_V1_DIR,
+    build_benchmark_v1,
+)
 from evaluation.benchmark.schemas import (
     BenchmarkDataset,
     BenchmarkItem,
@@ -47,11 +51,13 @@ EXPERIMENT_DESCRIPTIONS: dict[ExperimentMode, str] = {
     "A": "Experiment A — LLM + Full Schema",
     "B": "Experiment B — LLM + Schema Retrieval",
     "C": "Experiment C — LLM + Schema + Glossary + Few-Shot Retrieval",
+    "D": "Experiment D — Full RAG + SQL Validation + Self-Correction",
 }
 EXPERIMENT_DEFAULT_STEMS: dict[ExperimentMode, str] = {
     "A": "exp_a_baseline",
     "B": "exp_b_schema_rag",
     "C": "exp_c_full_rag",
+    "D": "exp_d_self_correction",
 }
 
 
@@ -390,21 +396,27 @@ def render_experiment_markdown(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def load_or_build_benchmark(benchmark_version: str = "v1") -> BenchmarkDataset:
+    """Load persisted benchmark_all.json for 'v0' or 'v1', or build it on demand."""
+    if benchmark_version == "v0":
+        p = DEFAULT_BENCHMARK_V0_DIR / "benchmark_all.json"
+        return load_benchmark_dataset(p) if p.is_file() else build_benchmark_v0()
+    p = DEFAULT_BENCHMARK_V1_DIR / "benchmark_all.json"
+    return load_benchmark_dataset(p) if p.is_file() else build_benchmark_v1()
+
+
 def run_experiment(
     experiment: ExperimentMode = "A",
     split: SplitName = "dev",
     limit: int | None = None,
     use_oracle: bool = False,
+    benchmark_version: str = "v0",
     output_stem: str | None = None,
     db_path: Path | None = None,
     cfg: TextToSQLSettings = t2s_settings,
 ) -> dict[str, Any]:
-    """Run Experiment A, B, or C and persist JSON and Markdown reports."""
-    all_json_path = DEFAULT_BENCHMARK_V0_DIR / "benchmark_all.json"
-    if all_json_path.is_file():
-        dataset = load_benchmark_dataset(all_json_path)
-    else:
-        dataset = build_benchmark_v0()
+    """Run Experiment A, B, C, or D and persist JSON and Markdown reports."""
+    dataset = load_or_build_benchmark(benchmark_version=benchmark_version)
 
     items = dataset.by_split(split)
     if limit is not None and limit > 0:
@@ -477,13 +489,19 @@ def run_experiment_a(
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse CLI arguments for the evaluation runner."""
     parser = argparse.ArgumentParser(
-        description="Run TransitIQ Text-to-SQL evaluation benchmark (Experiments A, B, C)."
+        description="Run TransitIQ Text-to-SQL evaluation benchmark (Experiments A, B, C, D)."
     )
     parser.add_argument(
         "--experiment",
-        choices=("A", "B", "C"),
+        choices=("A", "B", "C", "D"),
         default="A",
-        help="Experiment configuration: A (Full Schema), B (Schema RAG), C (Full RAG).",
+        help="Experiment: A (Full Schema), B (Schema RAG), C (Full RAG), D (Self-Correction).",
+    )
+    parser.add_argument(
+        "--benchmark",
+        choices=("v0", "v1"),
+        default="v1",
+        help="Benchmark version to evaluate (default: v1 ~600 questions).",
     )
     parser.add_argument(
         "--split",
@@ -523,6 +541,7 @@ def main(argv: list[str] | None = None) -> None:
         split=args.split,
         limit=args.limit,
         use_oracle=args.oracle,
+        benchmark_version=args.benchmark,
         output_stem=args.output_stem,
     )
 

@@ -1,0 +1,179 @@
+{
+  "generated_at_utc": "2026-12-12T10:14:39.764011+00:00",
+  "benchmark_version": "v1",
+  "split": "dev_smoke_10",
+  "experiments": {
+    "A": {
+      "experiment": "Experiment A \u2014 LLM + Full Schema",
+      "model": "gemini-2.5-flash",
+      "provider": "mock",
+      "prompt_version": "v1_full_schema",
+      "metrics": {
+        "total_questions": 10,
+        "answerable_questions": 10,
+        "unanswerable_questions": 0,
+        "execution_accuracy_pct": 100.0,
+        "sql_validity_pct": 100.0,
+        "refusal_clarification_accuracy_pct": 100.0,
+        "exact_match_pct": 100.0,
+        "schema_linking_table_recall_pct": 100.0,
+        "schema_linking_table_precision_pct": 11.11,
+        "schema_linking_column_recall_pct": 100.0,
+        "unsafe_sql_executed": 0,
+        "latency_p50_ms": 21.44,
+        "latency_p95_ms": 28.16,
+        "avg_prompt_tokens": 4227.5,
+        "avg_completion_tokens": 72.2,
+        "avg_cost_per_question_usd": 0.000678,
+        "total_run_cost_usd": 0.006776
+      },
+      "per_difficulty": {
+        "easy": {
+          "total": 10,
+          "ex_hits": 10,
+          "ex_pct": 100.0
+        },
+        "medium": {
+          "total": 0,
+          "ex_hits": 0,
+          "ex_pct": 0.0
+        },
+        "hard": {
+          "total": 0,
+          "ex_hits": 0,
+          "ex_pct": 0.0
+        }
+      },
+      "failure_categories": {}
+    },
+    "B": {
+      "experiment": "Experiment B \u2014 LLM + Schema Retrieval",
+      "model": "gemini-2.5-flash",
+      "provider": "mock",
+      "prompt_version": "v1_full_schema",
+      "metrics": {
+        "total_questions": 10,
+        "answerable_questions": 10,
+        "unanswerable_questions": 0,
+        "execution_accuracy_pct": 100.0,
+        "sql_validity_pct": 100.0,
+        "refusal_clarification_accuracy_pct": 100.0,
+        "exact_match_pct": 100.0,
+        "schema_linking_table_recall_pct": 100.0,
+        "schema_linking_table_precision_pct": 68.33,
+        "schema_linking_column_recall_pct": 100.0,
+        "unsafe_sql_executed": 0,
+        "latency_p50_ms": 23.11,
+        "latency_p95_ms": 25.34,
+        "avg_prompt_tokens": 1728.6,
+        "avg_completion_tokens": 72.2,
+        "avg_cost_per_question_usd": 0.000303,
+        "total_run_cost_usd": 0.003027
+      },
+      "per_difficulty": {
+        "easy": {
+          "total": 10,
+          "ex_hits": 10,
+          "ex_pct": 100.0
+        },
+        "medium": {
+          "total": 0,
+          "ex_hits": 0,
+          "ex_pct": 0.0
+        },
+        "hard": {
+          "total": 0,
+          "ex_hits": 0,
+          "ex_pct": 0.0
+        }
+      },
+      "failure_categories": {}
+    },
+    "C": {
+      "experiment": "Experiment C \u2014 LLM + Schema + Glossary + Few-Shot Retrieval",
+      "model": "gemini-2.5-flash",
+      "provider": "mock",
+      "prompt_version": "v1_full_schema",
+      "metrics": {
+        "total_questions": 10,
+        "answerable_questions": 10,
+        "unanswerable_questions": 0,
+        "execution_accuracy_pct": 100.0,
+        "sql_validity_pct": 100.0,
+        "refusal_clarification_accuracy_pct": 100.0,
+        "exact_match_pct": 100.0,
+        "schema_linking_table_recall_pct": 100.0,
+        "schema_linking_table_precision_pct": 68.33,
+        "schema_linking_column_recall_pct": 100.0,
+        "unsafe_sql_executed": 0,
+        "latency_p50_ms": 21.71,
+        "latency_p95_ms": 22.99,
+        "avg_prompt_tokens": 1930.7,
+        "avg_completion_tokens": 72.2,
+        "avg_cost_per_question_usd": 0.000333,
+        "total_run_cost_usd": 0.003327
+      },
+      "per_difficulty": {
+        "easy": {
+          "total": 10,
+          "ex_hits": 10,
+          "ex_pct": 100.0
+        },
+        "medium": {
+          "total": 0,
+          "ex_hits": 0,
+          "ex_pct": 0.0
+        },
+        "hard": {
+          "total": 0,
+          "ex_hits": 0,
+          "ex_pct": 0.0
+        }
+      },
+      "failure_categories": {}
+    },
+    "D": {
+      "experiment": "Experiment D \u2014 Full RAG + SQL Validation + Self-Correction",
+      "model": "gemini-2.5-flash",
+      "provider": "mock",
+      "prompt_version": "v1_full_schema",
+      "metrics": {
+        "total_questions": 10,
+        "answerable_questions": 10,
+        "unanswerable_questions": 0,
+        "execution_accuracy_pct": 100.0,
+        "sql_validity_pct": 100.0,
+        "refusal_clarification_accuracy_pct": 100.0,
+        "exact_match_pct": 100.0,
+        "schema_linking_table_recall_pct": 100.0,
+        "schema_linking_table_precision_pct": 68.33,
+        "schema_linking_column_recall_pct": 100.0,
+        "unsafe_sql_executed": 0,
+        "latency_p50_ms": 21.69,
+        "latency_p95_ms": 24.51,
+        "avg_prompt_tokens": 1930.7,
+        "avg_completion_tokens": 72.2,
+        "avg_cost_per_question_usd": 0.000333,
+        "total_run_cost_usd": 0.003327
+      },
+      "per_difficulty": {
+        "easy": {
+          "total": 10,
+          "ex_hits": 10,
+          "ex_pct": 100.0
+        },
+        "medium": {
+          "total": 0,
+          "ex_hits": 0,
+          "ex_pct": 0.0
+        },
+        "hard": {
+          "total": 0,
+          "ex_hits": 0,
+          "ex_pct": 0.0
+        }
+      },
+      "failure_categories": {}
+    }
+  }
+}
