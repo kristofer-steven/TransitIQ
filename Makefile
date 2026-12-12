@@ -1,4 +1,4 @@
-.PHONY: setup download-sample download-full download-weather generate-dims verify-raw ingest benchmark-v0 benchmark-v1 eval-smoke eval-ablation eval-exp-a eval-exp-b eval-exp-c eval-exp-d lint test
+.PHONY: setup download-sample download-full download-weather generate-dims verify-raw ingest benchmark-v0 benchmark-v1 eval-smoke eval-ablation eval-exp-a eval-exp-b eval-exp-c eval-exp-d run-api lint test
 
 PYTHON ?= python
 
@@ -51,6 +51,9 @@ eval-exp-c:
 
 eval-exp-d:
 	$(PYTHON) -m evaluation.runner --experiment D --benchmark v1 --split test
+
+run-api:
+	$(PYTHON) -m uvicorn backend.api.main:app --host 0.0.0.0 --port 8000 --reload
 
 lint:
 	$(PYTHON) -m ruff check .
