@@ -48,6 +48,10 @@ class TextToSQLSettings(BaseSettings):
     # SQL validation & security guardrails (§6 F-004 & §16 PRD)
     max_row_limit: int = Field(default=1000, validation_alias="TRANSITIQ_MAX_ROW_LIMIT")
     max_joins: int = Field(default=6, validation_alias="TRANSITIQ_MAX_JOINS")
+    max_correction_attempts: int = Field(
+        default=2,
+        validation_alias="TRANSITIQ_MAX_CORRECTION_ATTEMPTS",
+    )
     query_timeout_seconds: float = Field(
         default=30.0,
         validation_alias="TRANSITIQ_QUERY_TIMEOUT_SECONDS",
