@@ -32,11 +32,13 @@ class VisualizationSpec(BaseModel):
 
 
 class QueryResponse(BaseModel):
-    """Response body for POST /api/v1/query (§15.1 PRD)."""
+    """Response body for POST /api/v1/query (§15.1 PRD + V2 conversational & caching)."""
 
     request_id: str
+    conversation_id: str = ""
     status: APIQueryStatus
     question: str
+    rewritten_question: str | None = None
     as_of_date: str
     assumptions: list[str] = Field(default_factory=list)
     sql: str | None = None
@@ -44,6 +46,7 @@ class QueryResponse(BaseModel):
     total_latency_ms: float = 0.0
     row_count: int = 0
     truncated: bool = False
+    cache_hit: bool = False
     columns: list[str] = Field(default_factory=list)
     rows: list[list[Any]] = Field(default_factory=list)
     visualization: VisualizationSpec | None = None
@@ -52,6 +55,35 @@ class QueryResponse(BaseModel):
     clarification_question: str | None = None
     refusal_reason: str | None = None
     error: str | None = None
+
+
+class HistoryItem(BaseModel):
+    """Single item in the global Query History list (F-012)."""
+
+    conversation_id: str
+    turn_index: int
+    timestamp: str
+    original_question: str
+    rewritten_question: str
+    sql: str | None = None
+    status: str
+    row_count: int = 0
+    cache_hit: bool = False
+
+
+class HistoryResponse(BaseModel):
+    """Response body for GET /api/v1/history (F-012)."""
+
+    count: int
+    items: list[HistoryItem]
+
+
+class ConversationDetailResponse(BaseModel):
+    """Response body for GET /api/v1/conversations/{conversation_id} (F-011)."""
+
+    conversation_id: str
+    turn_count: int
+    turns: list[HistoryItem]
 
 
 class HealthResponse(BaseModel):

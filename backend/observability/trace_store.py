@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS query_traces (
     request_id TEXT PRIMARY KEY,
     timestamp TEXT NOT NULL,
     user_question TEXT NOT NULL,
+    rewritten_question TEXT,
     retrieved_context_ids TEXT NOT NULL,
     model TEXT,
     provider TEXT,
@@ -52,6 +53,7 @@ class QueryTraceRecord:
     execution_time_ms: float
     total_latency_ms: float
     rows_returned: int
+    rewritten_question: str | None = None
     model: str | None = None
     provider: str | None = None
     temperature: float | None = None
@@ -64,7 +66,7 @@ class QueryTraceRecord:
 
 
 class SQLiteTraceStore:
-    """Lightweight SQLite persistence for query observability traces (MVP)."""
+    """Lightweight SQLite persistence for query observability traces (MVP/V2)."""
 
     def __init__(self, db_path: Path = DEFAULT_TRACE_DB_PATH) -> None:
         self.db_path = db_path
@@ -79,6 +81,13 @@ class SQLiteTraceStore:
     def _init_schema(self) -> None:
         with self._connect() as conn:
             conn.execute(CREATE_TRACES_TABLE_SQL)
+            # Lightweight V2 migration for existing MVP trace databases
+            cols = {
+                str(r["name"])
+                for r in conn.execute("PRAGMA table_info(query_traces)").fetchall()
+            }
+            if "rewritten_question" not in cols:
+                conn.execute("ALTER TABLE query_traces ADD COLUMN rewritten_question TEXT;")
             conn.commit()
 
     def log_trace(self, record: QueryTraceRecord) -> None:
@@ -88,18 +97,19 @@ class SQLiteTraceStore:
             conn.execute(
                 """
                 INSERT OR REPLACE INTO query_traces (
-                    request_id, timestamp, user_question, retrieved_context_ids,
-                    model, provider, temperature, prompt_version,
+                    request_id, timestamp, user_question, rewritten_question,
+                    retrieved_context_ids, model, provider, temperature, prompt_version,
                     generated_sql_attempts, validated_sql, validation_result,
                     correction_attempts, status, execution_time_ms, total_latency_ms,
                     rows_returned, prompt_tokens, completion_tokens,
                     estimated_cost_usd, error
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     record.request_id,
                     ts,
                     record.user_question,
+                    record.rewritten_question,
                     json.dumps(record.retrieved_context_ids),
                     record.model,
                     record.provider,

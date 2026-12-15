@@ -1,10 +1,11 @@
-"""FastAPI REST service for TransitIQ natural-language mobility analytics (§15, §16, §17 PRD)."""
+"""FastAPI REST service for TransitIQ natural-language mobility analytics (§15, §16, §17, V2)."""
 
 from __future__ import annotations
 
 import json
 import logging
 import os
+import time
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -15,12 +16,17 @@ from fastapi import FastAPI, HTTPException, Request
 
 from backend.api.rate_limit import SlidingWindowRateLimiter
 from backend.api.schemas import (
+    ConversationDetailResponse,
     HealthResponse,
+    HistoryItem,
+    HistoryResponse,
     QueryRequest,
     QueryResponse,
     TracesResponse,
     TraceSummaryItem,
+    VisualizationSpec,
 )
+from backend.memory.conversation_store import ConversationTurn, SQLiteConversationStore
 from backend.observability.trace_store import (
     DEFAULT_TRACE_DB_PATH,
     QueryTraceRecord,
@@ -28,6 +34,8 @@ from backend.observability.trace_store import (
 )
 from data.db import execute_readonly_query
 from data.ingestion.config import settings as ingestion_settings
+from text_to_sql.caching.query_cache import QueryCache
+from text_to_sql.conversation.rewriter import QuestionRewriter
 from text_to_sql.explanation.explainer import generate_grounded_explanation
 from text_to_sql.pipeline import BaselineTextToSQLPipeline
 from text_to_sql.visualization.chart_selector import select_visualization
@@ -47,18 +55,21 @@ def _serialize_cell(val: Any) -> Any:
 def create_app(
     pipeline: BaselineTextToSQLPipeline | None = None,
     trace_store: SQLiteTraceStore | None = None,
+    conversation_store: SQLiteConversationStore | None = None,
+    query_cache: QueryCache | None = None,
+    rewriter: QuestionRewriter | None = None,
     rate_limiter: SlidingWindowRateLimiter | None = None,
     db_path: Path | None = None,
 ) -> FastAPI:
     """Application factory enabling clean dependency injection for production and tests."""
     app = FastAPI(
         title="TransitIQ API",
-        description="Natural Language Urban Mobility Intelligence Platform (MVP)",
-        version="0.1.0",
+        description="Natural Language Urban Mobility Intelligence Platform (V2)",
+        version="0.2.0",
     )
 
     resolved_db_path = db_path or ingestion_settings.duckdb_path
-    resolved_trace_path = Path(
+    resolved_state_path = Path(
         os.getenv("TRANSITIQ_SQLITE_TRACE_PATH", str(DEFAULT_TRACE_DB_PATH))
     )
 
@@ -66,7 +77,10 @@ def create_app(
         experiment_mode="D",
         db_path=resolved_db_path,
     )
-    active_trace_store = trace_store or SQLiteTraceStore(db_path=resolved_trace_path)
+    active_trace_store = trace_store or SQLiteTraceStore(db_path=resolved_state_path)
+    active_conv_store = conversation_store or SQLiteConversationStore(db_path=resolved_state_path)
+    active_cache = query_cache if query_cache is not None else QueryCache()
+    active_rewriter = rewriter or QuestionRewriter()
     active_rate_limiter = rate_limiter or SlidingWindowRateLimiter(
         max_requests=int(os.getenv("TRANSITIQ_RATE_LIMIT_MAX_REQ", "30")),
         window_seconds=float(os.getenv("TRANSITIQ_RATE_LIMIT_WINDOW_SEC", "60.0")),
@@ -74,6 +88,9 @@ def create_app(
 
     app.state.pipeline = active_pipeline
     app.state.trace_store = active_trace_store
+    app.state.conversation_store = active_conv_store
+    app.state.query_cache = active_cache
+    app.state.rewriter = active_rewriter
     app.state.rate_limiter = active_rate_limiter
     app.state.db_path = resolved_db_path
 
@@ -92,6 +109,7 @@ def create_app(
                 duckdb_connected=True,
                 duckdb_path=str(app.state.db_path),
                 fact_trips_count=fact_count,
+                version="0.2.0",
             )
         except Exception as exc:
             logger.warning("Health check DuckDB probe failed: %s", exc)
@@ -100,11 +118,12 @@ def create_app(
                 duckdb_connected=False,
                 duckdb_path=str(app.state.db_path),
                 fact_trips_count=None,
+                version="0.2.0",
             )
 
     @app.post("/api/v1/query", response_model=QueryResponse)
     def run_query(body: QueryRequest, request: Request) -> QueryResponse:
-        """Convert a natural-language question to validated SQL, execute, explain, and chart."""
+        """Convert a natural-language question (with multi-turn context & caching) to SQL."""
         client_ip = request.client.host if request.client else "unknown"
         if not app.state.rate_limiter.allow(client_ip):
             raise HTTPException(
@@ -112,8 +131,88 @@ def create_app(
                 detail="Rate limit exceeded. Please wait before submitting additional queries.",
             )
 
+        start_ns = time.perf_counter_ns()
         request_id = uuid.uuid4().hex[:12]
-        result = app.state.pipeline.run(body.question, execute_db=True)
+        conversation_id = (body.conversation_id or "").strip() or uuid.uuid4().hex[:12]
+
+        # 1. Multi-turn conversational rewrite (F-011)
+        prior_turns = app.state.conversation_store.get_recent_turns(conversation_id, limit=3)
+        rewrite_res = app.state.rewriter.rewrite(body.question, prior_turns)
+        effective_question = rewrite_res.rewritten_question
+        rewritten_display = (
+            effective_question if rewrite_res.is_follow_up else None
+        )
+
+        # 2. Exact & entity-guarded semantic query cache lookup (V2)
+        as_of_str = app.state.pipeline.as_of_date.isoformat()
+        schema_ver = app.state.pipeline.catalog.version
+        cache_lookup = app.state.query_cache.get(
+            question=effective_question,
+            as_of_date=as_of_str,
+            schema_version=schema_ver,
+        )
+
+        if cache_lookup.hit and cache_lookup.payload is not None:
+            cached = cache_lookup.payload
+            elapsed_ms = round((time.perf_counter_ns() - start_ns) / 1_000_000.0, 2)
+            turn_idx = app.state.conversation_store.next_turn_index(conversation_id)
+            app.state.conversation_store.append_turn(
+                ConversationTurn(
+                    conversation_id=conversation_id,
+                    turn_index=turn_idx,
+                    original_question=body.question.strip(),
+                    rewritten_question=effective_question,
+                    sql=cached.get("sql"),
+                    assumptions=list(cached.get("assumptions") or []),
+                    status=str(cached.get("status", "ok")),
+                    row_count=int(cached.get("row_count", 0)),
+                    cache_hit=True,
+                )
+            )
+            app.state.trace_store.log_trace(
+                QueryTraceRecord(
+                    request_id=request_id,
+                    user_question=body.question.strip(),
+                    rewritten_question=rewritten_display,
+                    status=str(cached.get("status", "ok")),
+                    retrieved_context_ids=[],
+                    generated_sql_attempts=[],
+                    validated_sql=cached.get("sql"),
+                    validation_result=f"cache_{cache_lookup.tier}",
+                    correction_attempts=0,
+                    execution_time_ms=0.0,
+                    total_latency_ms=elapsed_ms,
+                    rows_returned=int(cached.get("row_count", 0)),
+                )
+            )
+            viz_obj = (
+                VisualizationSpec.model_validate(cached["visualization"])
+                if cached.get("visualization") is not None
+                else None
+            )
+            return QueryResponse(
+                request_id=request_id,
+                conversation_id=conversation_id,
+                status=cached["status"],
+                question=body.question.strip(),
+                rewritten_question=rewritten_display,
+                as_of_date=as_of_str,
+                assumptions=list(cached.get("assumptions") or []),
+                sql=cached.get("sql"),
+                execution_time_ms=0.0,
+                total_latency_ms=elapsed_ms,
+                row_count=int(cached.get("row_count", 0)),
+                truncated=bool(cached.get("truncated", False)),
+                cache_hit=True,
+                columns=list(cached.get("columns") or []),
+                rows=list(cached.get("rows") or []),
+                visualization=viz_obj,
+                explanation=str(cached.get("explanation") or ""),
+                correction_attempts=0,
+            )
+
+        # 3. Full Text-to-SQL pipeline execution on cache miss
+        result = app.state.pipeline.run(effective_question, execute_db=True)
 
         serialized_rows = [
             [_serialize_cell(cell) for cell in row]
@@ -124,14 +223,14 @@ def create_app(
             select_visualization(
                 columns=result.columns,
                 rows=result.rows,
-                question=result.question,
+                question=effective_question,
             )
             if result.status == "ok"
             else None
         )
 
         explanation = generate_grounded_explanation(
-            question=result.question,
+            question=effective_question,
             columns=result.columns,
             rows=result.rows,
             assumptions=result.assumptions,
@@ -161,7 +260,8 @@ def create_app(
         meta = result.llm_metadata
         trace = QueryTraceRecord(
             request_id=request_id,
-            user_question=result.question,
+            user_question=body.question.strip(),
+            rewritten_question=rewritten_display,
             status=result.status,
             retrieved_context_ids=result.retrieved_context_ids,
             generated_sql_attempts=sql_attempt_strings,
@@ -182,12 +282,48 @@ def create_app(
         )
         app.state.trace_store.log_trace(trace)
 
+        turn_idx = app.state.conversation_store.next_turn_index(conversation_id)
+        app.state.conversation_store.append_turn(
+            ConversationTurn(
+                conversation_id=conversation_id,
+                turn_index=turn_idx,
+                original_question=body.question.strip(),
+                rewritten_question=effective_question,
+                sql=result.validated_sql or result.generated_sql,
+                assumptions=result.assumptions,
+                status=result.status,
+                row_count=result.row_count,
+                cache_hit=False,
+            )
+        )
+
+        # Populate cache only for successful analytical results
+        if result.status == "ok":
+            app.state.query_cache.put(
+                question=effective_question,
+                as_of_date=result.as_of_date,
+                schema_version=schema_ver,
+                payload={
+                    "status": result.status,
+                    "assumptions": result.assumptions,
+                    "sql": result.validated_sql or result.generated_sql,
+                    "row_count": result.row_count,
+                    "truncated": result.truncated,
+                    "columns": result.columns,
+                    "rows": serialized_rows,
+                    "visualization": viz.model_dump() if viz is not None else None,
+                    "explanation": explanation,
+                },
+            )
+
         logger.info(
             json.dumps(
                 {
                     "event": "query_completed",
                     "request_id": request_id,
+                    "conversation_id": conversation_id,
                     "status": result.status,
+                    "cache_hit": False,
                     "row_count": result.row_count,
                     "correction_attempts": result.correction_attempts,
                     "execution_time_ms": result.execution_time_ms,
@@ -198,8 +334,10 @@ def create_app(
 
         return QueryResponse(
             request_id=request_id,
+            conversation_id=conversation_id,
             status=result.status,
-            question=result.question,
+            question=body.question.strip(),
+            rewritten_question=rewritten_display,
             as_of_date=result.as_of_date,
             assumptions=result.assumptions,
             sql=result.validated_sql or result.generated_sql,
@@ -207,6 +345,7 @@ def create_app(
             total_latency_ms=result.total_latency_ms,
             row_count=result.row_count,
             truncated=result.truncated,
+            cache_hit=False,
             columns=result.columns,
             rows=serialized_rows,
             visualization=viz,
@@ -215,6 +354,43 @@ def create_app(
             clarification_question=result.clarification_question,
             refusal_reason=result.refusal_reason,
             error=result.error,
+        )
+
+    @app.get("/api/v1/history", response_model=HistoryResponse)
+    def get_query_history(limit: int = 20) -> HistoryResponse:
+        """Return recent queries across all conversations (F-012)."""
+        clamped = max(1, min(limit, 100))
+        rows = app.state.conversation_store.list_recent_queries(limit=clamped)
+        items = [HistoryItem(**r) for r in rows]
+        return HistoryResponse(count=len(items), items=items)
+
+    @app.get("/api/v1/conversations/{conversation_id}", response_model=ConversationDetailResponse)
+    def get_conversation_detail(conversation_id: str) -> ConversationDetailResponse:
+        """Return all turns for a specific conversation_id (F-011)."""
+        turns = app.state.conversation_store.get_conversation(conversation_id)
+        if not turns:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Conversation '{conversation_id}' not found.",
+            )
+        items = [
+            HistoryItem(
+                conversation_id=t.conversation_id,
+                turn_index=t.turn_index,
+                timestamp=t.timestamp or "",
+                original_question=t.original_question,
+                rewritten_question=t.rewritten_question,
+                sql=t.sql,
+                status=t.status,
+                row_count=t.row_count,
+                cache_hit=t.cache_hit,
+            )
+            for t in turns
+        ]
+        return ConversationDetailResponse(
+            conversation_id=conversation_id,
+            turn_count=len(items),
+            turns=items,
         )
 
     @app.get("/api/v1/traces", response_model=TracesResponse)

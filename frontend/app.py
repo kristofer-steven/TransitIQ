@@ -1,4 +1,4 @@
-"""Streamlit interactive analytics UI for TransitIQ (MVP, §6 F-001/F-006/F-007 & §14 PRD)."""
+"""Streamlit interactive analytics UI for TransitIQ (V2: Multi-Turn Chat, History & Caching)."""
 
 from __future__ import annotations
 
@@ -22,11 +22,18 @@ SAMPLE_QUESTIONS: list[str] = [
 ]
 
 
-def _query_backend(api_url: str, question: str) -> dict[str, Any]:
+def _query_backend(
+    api_url: str,
+    question: str,
+    conversation_id: str | None = None,
+) -> dict[str, Any]:
     """Submit a natural-language question to the FastAPI POST /api/v1/query endpoint."""
     url = f"{api_url.rstrip('/')}/api/v1/query"
     with httpx.Client(timeout=httpx.Timeout(60.0)) as client:
-        resp = client.post(url, json={"question": question, "conversation_id": None})
+        resp = client.post(
+            url,
+            json={"question": question, "conversation_id": conversation_id},
+        )
         resp.raise_for_status()
         return dict(resp.json())
 
@@ -44,6 +51,19 @@ def _check_backend_health(api_url: str) -> dict[str, Any] | None:
     return None
 
 
+def _fetch_recent_history(api_url: str, limit: int = 10) -> list[dict[str, Any]]:
+    """Fetch recent query history from GET /api/v1/history (F-012)."""
+    url = f"{api_url.rstrip('/')}/api/v1/history"
+    try:
+        with httpx.Client(timeout=httpx.Timeout(5.0)) as client:
+            resp = client.get(url, params={"limit": limit})
+            if resp.status_code == 200:
+                return list(resp.json().get("items") or [])
+    except Exception:
+        return []
+    return []
+
+
 def main() -> None:
     """Render the TransitIQ Streamlit web application."""
     st.set_page_config(
@@ -52,9 +72,14 @@ def main() -> None:
         layout="wide",
     )
 
+    if "conversation_id" not in st.session_state:
+        st.session_state["conversation_id"] = None
+    if "chat_turns" not in st.session_state:
+        st.session_state["chat_turns"] = []
+
     st.title("🚕 TransitIQ — Natural Language Urban Mobility Intelligence")
     st.caption(
-        "Ask analytical questions over NYC TLC Yellow & Green Taxi data (2023–2024) "
+        "Ask multi-turn analytical questions over NYC TLC Yellow & Green Taxi data (2023–2024) "
         "powered by Hybrid RAG, sqlglot AST Security Validation, Self-Correction, and DuckDB."
     )
 
@@ -68,8 +93,17 @@ def main() -> None:
             )
         else:
             st.warning(
-                "Backend unreachable. Start the API with `make run-api` or `make up`."
+                "Backend unreachable. Start the API with "
+                "`uvicorn backend.api.main:app --port 8000`."
             )
+
+        if st.button("New Conversation", use_container_width=True):
+            st.session_state["conversation_id"] = None
+            st.session_state["chat_turns"] = []
+            st.rerun()
+
+        if st.session_state["conversation_id"]:
+            st.caption(f"Active Session: `{st.session_state['conversation_id']}`")
 
         st.divider()
         st.subheader("Sample Questions")
@@ -77,8 +111,20 @@ def main() -> None:
             if st.button(sample, key=f"sample_{idx}", use_container_width=True):
                 st.session_state["question_input"] = sample
 
+        recent_items = _fetch_recent_history(api_url, limit=8)
+        if recent_items:
+            st.divider()
+            st.subheader("Recent Queries (History)")
+            for idx, item in enumerate(recent_items):
+                icon = "✓" if item.get("status") == "ok" else "•"
+                label = f"{icon} {item.get('original_question', '')[:50]}"
+                if st.button(label, key=f"hist_{idx}", use_container_width=True):
+                    st.session_state["question_input"] = item.get("rewritten_question") or item.get(
+                        "original_question", ""
+                    )
+
     question = st.text_input(
-        "Ask a question about NYC taxi demand, fares, tips, zones, or weather:",
+        "Ask a question (or follow-up like 'What about Brooklyn?' / 'Only for green taxis'):",
         key="question_input",
         placeholder="e.g., Which zones had the highest demand during evening peak?",
     )
@@ -87,7 +133,11 @@ def main() -> None:
     if run_clicked and question.strip():
         with st.spinner("Generating, validating, and executing DuckDB SQL..."):
             try:
-                data = _query_backend(api_url, question.strip())
+                data = _query_backend(
+                    api_url,
+                    question.strip(),
+                    conversation_id=st.session_state["conversation_id"],
+                )
             except httpx.HTTPStatusError as exc:
                 st.error(f"API error ({exc.response.status_code}): {exc.response.text}")
                 return
@@ -95,7 +145,13 @@ def main() -> None:
                 st.error(f"Could not reach TransitIQ API at {api_url}: {exc}")
                 return
 
+        if data.get("conversation_id"):
+            st.session_state["conversation_id"] = data["conversation_id"]
+
         status = data.get("status", "error")
+
+        if data.get("rewritten_question"):
+            st.info(f"**Rewritten Follow-Up:** {data['rewritten_question']}")
 
         if status == "refused":
             reason = data.get("refusal_reason") or data.get("explanation")
@@ -118,6 +174,8 @@ def main() -> None:
 
         # Status == "ok"
         st.subheader("Insight")
+        if data.get("cache_hit"):
+            st.caption("⚡ Served from Semantic/Exact Query Cache")
         st.markdown(data.get("explanation", ""))
 
         assumptions = data.get("assumptions") or []
