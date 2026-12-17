@@ -15,6 +15,7 @@ import duckdb
 import polars as pl
 
 from data.ingestion.config import IngestionSettings, settings
+from data.preprocessing.build_spatial import build_dim_zone_geo_in_duckdb
 from data.quality.rules import (
     FACT_TRIPS_COLUMNS,
     QUARANTINE_COLUMNS,
@@ -135,6 +136,8 @@ def _load_dimensions_into_duckdb(conn: duckdb.DuckDBPyConnection, cfg: Ingestion
     conn.register("_dim_zone_df", dim_zone_df)
     conn.execute("CREATE TABLE dim_zone AS SELECT * FROM _dim_zone_df;")
     conn.unregister("_dim_zone_df")
+
+    build_dim_zone_geo_in_duckdb(conn, cfg=cfg, dim_zone_df=dim_zone_df)
 
     ref_tables = ("dim_date", "dim_payment_type", "dim_rate_code", "dim_vendor")
     for table_name in ref_tables:
@@ -320,6 +323,7 @@ def build_star_schema(
             "trips_quarantine",
             "agg_zone_hourly_demand",
             "dim_zone",
+            "dim_zone_geo",
             "dim_date",
             "dim_payment_type",
             "dim_rate_code",

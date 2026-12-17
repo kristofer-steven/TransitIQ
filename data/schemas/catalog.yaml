@@ -156,6 +156,50 @@ tables:
         nullable: false
         description: "TRUE for standard mapped zones (1-263); FALSE for 264 (Unknown) and 265 (Outside NYC)."
 
+  - name: dim_zone_geo
+    description: >
+      Zone-level geospatial metadata for NYC TLC taxi zones containing polygon centroids,
+      approximate land area in square miles, and touching adjacent zone IDs.
+    grain: "One row per NYC TLC taxi zone (zone_id)"
+    allow_query: true
+    primary_key:
+      - zone_id
+    foreign_keys:
+      - column: zone_id
+        target_table: dim_zone
+        target_column: zone_id
+        join_condition: "dim_zone_geo.zone_id = dim_zone.zone_id"
+        description: "Join spatial zone geometry metadata to dim_zone."
+    columns:
+      - name: zone_id
+        type: INTEGER
+        nullable: false
+        description: "Primary key TLC LocationID (foreign key to dim_zone.zone_id)."
+      - name: zone
+        type: VARCHAR
+        nullable: false
+        description: "Official taxi zone name."
+      - name: borough
+        type: VARCHAR
+        nullable: false
+        description: "NYC borough name."
+      - name: centroid_lat
+        type: DOUBLE
+        nullable: false
+        description: "WGS84 latitude of the taxi zone polygon centroid."
+      - name: centroid_lon
+        type: DOUBLE
+        nullable: false
+        description: "WGS84 longitude of the taxi zone polygon centroid."
+      - name: area_sq_mi
+        type: DOUBLE
+        nullable: false
+        description: "Approximate area of the taxi zone polygon in square miles."
+      - name: adjacent_zone_ids
+        type: VARCHAR
+        nullable: false
+        description: "Comma-separated list of touching/adjacent TLC zone IDs."
+
   - name: dim_date
     description: >
       Calendar date dimension covering every day from 2023-01-01 to 2024-12-31
