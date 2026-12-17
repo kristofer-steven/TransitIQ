@@ -36,7 +36,7 @@ from text_to_sql.retrieval.retriever import ContextRetriever
 from text_to_sql.validation.sql_validator import SQLValidator
 
 PipelineStatus = Literal["ok", "clarification_needed", "refused", "error"]
-ExperimentMode = Literal["A", "B", "C", "D"]
+ExperimentMode = Literal["A", "B", "C", "D", "E"]
 
 
 @dataclass(frozen=True)
@@ -115,19 +115,22 @@ class BaselineTextToSQLPipeline:
         self.validator = validator or SQLValidator(catalog=self.catalog, cfg=cfg)
         self.experiment_mode: ExperimentMode = experiment_mode
         self.enable_query_guard = (
-            enable_query_guard if enable_query_guard is not None else (experiment_mode == "D")
+            enable_query_guard
+            if enable_query_guard is not None
+            else (experiment_mode in ("D", "E"))
         )
+        self.enable_advanced_correction = experiment_mode == "E"
         self.max_correction_attempts = (
             max_correction_attempts
             if max_correction_attempts is not None
-            else (cfg.max_correction_attempts if experiment_mode == "D" else 0)
+            else (cfg.max_correction_attempts if experiment_mode in ("D", "E") else 0)
         )
         self.retriever = (
             retriever
             if retriever is not None
             else (
                 ContextRetriever(catalog=self.catalog, glossary=self.glossary)
-                if experiment_mode in ("B", "C", "D")
+                if experiment_mode in ("B", "C", "D", "E")
                 else None
             )
         )
@@ -291,6 +294,7 @@ class BaselineTextToSQLPipeline:
             execute_db=execute_db,
             db_path=self.db_path,
             max_attempts=self.max_correction_attempts,
+            enable_advanced_correction=self.enable_advanced_correction,
         )
 
         for extra_a in sc_res.extra_assumptions:
