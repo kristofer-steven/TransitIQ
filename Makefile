@@ -34,6 +34,9 @@ benchmark-v0:
 benchmark-v1:
 	$(PYTHON) -m evaluation.benchmark.generate_v1
 
+benchmark-v2:
+	$(PYTHON) -m evaluation.benchmark.generate_v2
+
 eval-smoke:
 	$(PYTHON) -m evaluation.ablation --benchmark v1 --split dev --limit 30 --oracle
 
@@ -51,6 +54,9 @@ eval-exp-c:
 
 eval-exp-d:
 	$(PYTHON) -m evaluation.runner --experiment D --benchmark v1 --split test
+
+eval-exp-e:
+	$(PYTHON) -m evaluation.runner --experiment E --benchmark v2 --split test
 
 run-api:
 	$(PYTHON) -m uvicorn backend.api.main:app --host 0.0.0.0 --port 8000 --reload

@@ -20,6 +20,10 @@ from evaluation.benchmark.generate_v1 import (
     DEFAULT_BENCHMARK_V1_DIR,
     build_benchmark_v1,
 )
+from evaluation.benchmark.generate_v2 import (
+    DEFAULT_BENCHMARK_V2_DIR,
+    build_benchmark_v2,
+)
 from evaluation.benchmark.schemas import (
     BenchmarkDataset,
     BenchmarkItem,
@@ -52,12 +56,14 @@ EXPERIMENT_DESCRIPTIONS: dict[ExperimentMode, str] = {
     "B": "Experiment B — LLM + Schema Retrieval",
     "C": "Experiment C — LLM + Schema + Glossary + Few-Shot Retrieval",
     "D": "Experiment D — Full RAG + SQL Validation + Self-Correction",
+    "E": "Experiment E — Full RAG + Advanced Self-Correction (Re-Retrieval + Plausibility)",
 }
 EXPERIMENT_DEFAULT_STEMS: dict[ExperimentMode, str] = {
     "A": "exp_a_baseline",
     "B": "exp_b_schema_rag",
     "C": "exp_c_full_rag",
     "D": "exp_d_self_correction",
+    "E": "exp_e_advanced_correction",
 }
 
 
@@ -397,10 +403,13 @@ def render_experiment_markdown(report: dict[str, Any]) -> str:
 
 
 def load_or_build_benchmark(benchmark_version: str = "v1") -> BenchmarkDataset:
-    """Load persisted benchmark_all.json for 'v0' or 'v1', or build it on demand."""
+    """Load persisted benchmark_all.json for 'v0', 'v1', or 'v2', or build it on demand."""
     if benchmark_version == "v0":
         p = DEFAULT_BENCHMARK_V0_DIR / "benchmark_all.json"
         return load_benchmark_dataset(p) if p.is_file() else build_benchmark_v0()
+    if benchmark_version == "v2":
+        p = DEFAULT_BENCHMARK_V2_DIR / "benchmark_all.json"
+        return load_benchmark_dataset(p) if p.is_file() else build_benchmark_v2()
     p = DEFAULT_BENCHMARK_V1_DIR / "benchmark_all.json"
     return load_benchmark_dataset(p) if p.is_file() else build_benchmark_v1()
 
@@ -495,15 +504,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--experiment",
-        choices=("A", "B", "C", "D"),
+        choices=("A", "B", "C", "D", "E"),
         default="A",
-        help="Experiment: A (Full Schema), B (Schema RAG), C (Full RAG), D (Self-Correction).",
+        help="Experiment: A (Full), B (Schema RAG), C (Full RAG), D (Basic SC), E (Advanced SC).",
     )
     parser.add_argument(
         "--benchmark",
-        choices=("v0", "v1"),
+        choices=("v0", "v1", "v2"),
         default="v1",
-        help="Benchmark version to evaluate (default: v1 ~600 questions).",
+        help="Benchmark version to evaluate (v0 ~220, v1 ~590, v2 ~1000+).",
     )
     parser.add_argument(
         "--split",
