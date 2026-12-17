@@ -7,7 +7,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 APIQueryStatus = Literal["ok", "clarification_needed", "refused", "error"]
-VisualizationType = Literal["metric", "line", "bar", "histogram", "table"]
+VisualizationType = Literal["metric", "line", "bar", "histogram", "scatter", "choropleth", "table"]
 
 
 class QueryRequest(BaseModel):
