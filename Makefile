@@ -1,4 +1,4 @@
-.PHONY: setup download-sample download-full download-weather generate-dims verify-raw ingest benchmark-v0 benchmark-v1 eval-smoke eval-ablation eval-exp-a eval-exp-b eval-exp-c eval-exp-d run-api run-ui up down lint test
+.PHONY: setup download-sample download-full download-weather download-geo generate-dims verify-raw ingest ingest-spatial benchmark-v0 benchmark-v1 benchmark-v2 eval-smoke eval-ablation eval-exp-a eval-exp-b eval-exp-c eval-exp-d eval-exp-e run-api run-ui up down lint test
 
 PYTHON ?= python
 
@@ -19,6 +19,9 @@ download-full:
 download-weather:
 	$(PYTHON) -m data.ingestion.download_weather
 
+download-geo:
+	$(PYTHON) -m data.ingestion.download_zones_geo
+
 generate-dims:
 	$(PYTHON) -m data.ingestion.generate_dimensions
 
@@ -27,6 +30,9 @@ verify-raw:
 
 ingest:
 	$(PYTHON) -m data.preprocessing.build_duckdb
+
+ingest-spatial:
+	$(PYTHON) -m data.preprocessing.build_spatial
 
 benchmark-v0:
 	$(PYTHON) -m evaluation.benchmark.generate_v0
