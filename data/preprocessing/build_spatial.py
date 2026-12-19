@@ -206,7 +206,12 @@ def build_dim_zone_geo_in_duckdb(
         geo_df = compute_zone_geo_dataframe_from_geojson(geojson_path)
     else:
         if dim_zone_df is None:
-            dim_zone_df = conn.execute("SELECT zone_id, zone, borough FROM dim_zone;").pl()
+            z_rows = conn.execute("SELECT zone_id, zone, borough FROM dim_zone;").fetchall()
+            dim_zone_df = pl.DataFrame(
+                z_rows,
+                schema={"zone_id": pl.Int32, "zone": pl.String, "borough": pl.String},
+                orient="row",
+            )
         geo_df = build_fallback_zone_geo_dataframe(dim_zone_df)
 
     conn.execute("DROP TABLE IF EXISTS dim_zone_geo;")
