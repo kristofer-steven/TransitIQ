@@ -259,7 +259,7 @@ def test_star_schema_build_referential_integrity_and_catalog(tmp_path: Path) -> 
 def test_catalog_fk_join_graph_and_glossary() -> None:
     """Verify catalog FK join completion and business glossary term matching."""
     catalog = load_catalog()
-    assert len(catalog.allowlisted_table_names()) == 10
+    assert len(catalog.allowlisted_table_names()) == 12
 
     expanded, joins = catalog.find_connecting_tables_and_joins({"fact_trips", "dim_zone"})
     assert "fact_trips" in expanded

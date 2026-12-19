@@ -276,6 +276,38 @@ def build_star_schema(
 
         conn.execute(FACT_TRIPS_DDL)
         conn.execute(TRIPS_QUARANTINE_DDL)
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS fact_hvfhv_trips (
+                hvfhs_license_num VARCHAR NOT NULL,
+                service_provider VARCHAR NOT NULL,
+                pickup_ts TIMESTAMP NOT NULL,
+                dropoff_ts TIMESTAMP NOT NULL,
+                pu_zone_id INTEGER NOT NULL,
+                do_zone_id INTEGER NOT NULL,
+                trip_distance_mi DOUBLE NOT NULL,
+                fare_amount DOUBLE NOT NULL,
+                tip_amount DOUBLE NOT NULL,
+                driver_pay DOUBLE NOT NULL,
+                duration_sec BIGINT NOT NULL,
+                year_month VARCHAR NOT NULL
+            );
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS agg_hvfhv_zone_hourly_demand (
+                zone_id INTEGER NOT NULL,
+                service_provider VARCHAR NOT NULL,
+                hour_ts TIMESTAMP NOT NULL,
+                year_month VARCHAR NOT NULL,
+                pickups BIGINT NOT NULL,
+                avg_fare DOUBLE,
+                avg_distance_mi DOUBLE,
+                avg_tip DOUBLE
+            );
+            """
+        )
 
         fact_cols_sql = ", ".join(FACT_TRIPS_COLUMNS)
         quar_cols_sql = ", ".join(QUARANTINE_COLUMNS)

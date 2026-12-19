@@ -1,151 +1,163 @@
-# TransitIQ — Natural Language Urban Mobility Intelligence Platform
+# TransitIQ — Natural Language Urban Mobility Intelligence Platform (`v1.0.0`)
 
-**TransitIQ** is an end-to-end AI/ML engineering platform that enables analysts to query large-scale NYC urban mobility datasets (~81.5M Yellow & Green Taxi trips + NOAA Central Park weather + US holiday calendars) in natural language and receive **validated DuckDB SQL, grounded explanations, automatic visualizations, and reproducible evaluation benchmarks**.
-
----
-
-## 1. Problem & Motivation
-
-Large-scale transportation datasets hold rich operational insights (zone demand, peak hours, travel duration, fares, tipping behavior, weather impacts), but extracting them typically requires deep knowledge of database schemas, SQL dialect quirks, and domain definitions (e.g., cash tips are unrecorded in NYC TLC data, so average tips must filter to credit-card trips).
-
-TransitIQ removes this friction while prioritizing **query correctness, zero unsafe SQL executions, explainability, and measurable AI evaluation**.
+**TransitIQ** is an end-to-end production AI/ML & Data Engineering platform that transforms natural-language questions about NYC urban mobility (~81.5M Yellow & Green Taxi trips + 400M+ HVFHV Uber/Lyft lakehouse support + NOAA Central Park weather + US holiday calendars) into **validated DuckDB SQL, multi-turn conversational analytics, geospatial choropleth maps, hourly demand forecasts, anomaly alerts, and Prometheus/Grafana-monitored cloud services**.
 
 ---
 
-## 2. System & AI Architecture
+## 1. System & Cloud Architecture
 
 ```mermaid
 flowchart TD
-    User["User (Streamlit UI / REST API)"] --> Guard["Query Understanding & Guard (F-013)"]
+    User["User (Streamlit UI / REST API)"] --> Cache["Two-Tier Query Cache (Exact + Entity-Guarded Semantic)"]
+    Cache -->|"Miss"| Rewrite["Multi-Turn Query Rewriter (F-011)"]
+    Rewrite --> Guard["Query Understanding & Refusal Guard (F-013)"]
     Guard -->|"Ambiguous / Out-of-Scope"| Clarify["Clarification or Polite Refusal"]
-    Guard -->|"Answerable"| RAG["Hybrid Context Retriever (BM25 + Dense Cosine RRF)"]
-    RAG -->|"Pruned Schema + FK Joins + Glossary + Few-Shot"| LLM["Provider-Agnostic LLM Adapter (Structured JSON)"]
-    LLM --> Validator["sqlglot AST SQL Validator (DuckDB Dialect)"]
-    Validator -->|"Invalid (<= 2 Retries)"| Corrector["SQL Self-Correction Loop (F-005)"]
+    Guard -->|"Answerable"| RAG["Hybrid Context Retriever (BM25 + Dense Cosine RRF + FK BFS)"]
+    RAG --> LLM["Swappable LLM Adapter (Gemini / OpenAI / Local Ollama)"]
+    LLM --> Validator["sqlglot AST SQL Validator (DuckDB Dialect, 0 Unsafe SQL)"]
+    Validator -->|"Error / Implausible (<= 2 Retries)"| Corrector["Advanced Self-Correction (Error Parser + Re-Retrieval + Plausibility)"]
     Corrector --> LLM
-    Validator -->|"Valid & LIMIT Clamped"| DuckDB["DuckDB Analytical Star Schema (Read-Only)"]
-    DuckDB --> Analyzer["Grounded Explainer (F-006) + Auto-Chart Selector (F-007)"]
-    Analyzer --> Traces["SQLite Observability Trace Store (§17)"]
-    Analyzer --> User
+    Validator -->|"Valid & LIMIT Clamped"| DuckDB["DuckDB Analytical Star Schema + Federated HVFHV Parquet"]
+    DuckDB --> Analyzer["Grounded Explainer + Auto-Chart / Choropleth Selector"]
+    DuckDB --> ML["ML Intelligence: LightGBM & PyTorch Forecasting + 3-Method Anomaly Detection"]
+    Analyzer --> Obs["PostgreSQL / SQLite Traces + Prometheus /metrics + Grafana"]
+    ML --> Obs
+    Obs --> User
 ```
 
-### Polyglot Persistence Strategy
-* **DuckDB (Columnar OLAP — Read-Only):** Analytical star schema (`fact_trips`, `agg_zone_hourly_demand`, dimensions, `weather_daily`, `trips_quarantine`) optimized for multi-threaded vectorized aggregations over tens of millions of rows on a single laptop.
-* **SQLite (OLTP App State):** Per-request observability traces (`request_id`, retrieved context IDs, SQL attempts, latency, tokens, estimated USD cost).
-* **In-Process NumPy + BM25 Index:** Sub-millisecond hybrid retrieval over `< 5,000` schema, glossary, and few-shot documents without external vector DB overhead.
+### Polyglot Persistence & Scale Strategy
+* **DuckDB (Columnar OLAP — Read-Only):** Hardened analytical star schema (`fact_trips`, `agg_zone_hourly_demand`, `dim_zone_geo`, dimensions, `weather_daily`, `trips_quarantine`, plus federated Hive-partitioned `fact_hvfhv_trips` & `agg_hvfhv_zone_hourly_demand`) with `enable_external_access=false` and 30s query timeouts.
+* **Apache Spark (Distributed ETL for V3 400M+ HVFHV Rows):** `data/ingestion/spark_hvfhv.py` normalizes Uber/Lyft/Juno/Via records, enforces 4-rule distributed quarantine (`raw == clean + quarantine`), and writes ZSTD Hive-partitioned Parquet (`year_month=YYYY-MM/`) to local disk or S3 (`s3a://`).
+* **PostgreSQL / SQLite (OLTP App State):** Automatically switches from local SQLite to PostgreSQL (`psycopg[binary]`) when `DATABASE_URL=postgresql://...` is set for `query_traces` and `conversation_turns`.
+* **Prometheus + Grafana + AWS ECS Fargate:** `/metrics` exposition, pre-provisioned Grafana overview dashboard, and Terraform IaC (`infrastructure/aws/`) with S3, ECR, ECS Fargate, Secrets Manager, and a \$50/month AWS Budgets guardrail.
 
 ---
 
-## 3. Dataset & Data Quality Reconciliation
+## 2. Empirical Benchmarks & ML Results
 
-* **Primary Data:** NYC TLC Trip Record Data (Yellow & Green Taxi Parquet, `2023-01` to `2024-12`, ~81.5M raw rows).
-* **Supplementary Data:** NYC TLC Taxi Zone Lookup (265 zones), NOAA GHCN-Daily Central Park Weather (`USW00094728`, 731 days), and US Federal Holiday Calendar (`dim_date`).
-* **Strict Quarantine Invariant:** Every ingested monthly file enforces exact reconciliation:
-  $$\text{Raw Rows} = \text{Clean Rows (\texttt{fact\_trips})} + \text{Quarantined Rows (\texttt{trips\_quarantine})}$$
-* **Data Quality Rules:** Invalid/inverted timestamps, out-of-month pickups, duration `> 24h`, distance `<= 0` or `> 200 mi`, negative fare/total amounts, and exact duplicates are routed to `trips_quarantine` with `rejection_reason`.
+### A. Text-to-SQL Ablation & Multi-Model Evaluation (Benchmarks v1: 590 q, v2: 1,018 q, Conversational: 100 turns)
 
----
-
-## 4. Hybrid RAG, Security Guardrails & Self-Correction
-
-1. **Three-Corpus Hybrid Retrieval (`text_to_sql/retrieval/`):**
-   * Indexes **Schema (`catalog.yaml`)**, **Semantic Business Glossary (`glossary.yaml`)**, and **Few-Shot SQL Examples** (strictly isolated to the `few_shot` split with automated zero-leakage assertions).
-   * Merges **Okapi BM25** and **L2-normalized Dense Cosine Similarity** via **Reciprocal Rank Fusion (RRF)** and automatically completes **Foreign-Key join paths** via BFS.
-2. **AST-Based SQL Security Validator (`text_to_sql/validation/sql_validator.py`):**
-   * Uses `sqlglot` (DuckDB dialect) — never regex — to enforce a single `SELECT` / `WITH ... SELECT` statement, allowlisted tables/columns from `catalog.yaml`, zero DDL/DML/Admin statements, zero file/network functions (`read_parquet`, `read_csv`, `httpfs`), no `CROSS JOIN`, and automatic `LIMIT 1000` clamping.
-   * Combined with DuckDB `read_only=True`, `enable_external_access=false`, and a 30s execution timeout interrupt (`data/db.py`).
-   * Verified against a **23-payload adversarial security test suite** with **0 unsafe executions**.
-3. **Self-Correction & Query Guard (`text_to_sql/correction/` & `query_guard.py`):**
-   * Feeds validator or DuckDB error messages back to the LLM (up to 2 retry attempts).
-   * Refuses out-of-range years (`< 2023` or `> 2024`), destructive intents, PII/missing data (drivers, GPS lat/lon, subway/FHV), and asks for clarification on underspecified terms.
-
----
-
-## 5. Evaluation Methodology & MVP Ablation Results
-
-* **Benchmark v1 (`evaluation/benchmark/v1/`):** **590 questions** (530 answerable + 60 unanswerable/ambiguous) across 65 SQL templates, **split strictly by `template_id`** (`147 few_shot`, `151 dev`, `292 test`) to guarantee zero template leakage.
-* **Result Comparison (EX):** Multiset row comparison (ordered when `order_matters=True` with tie resolution), column-position projection, and `1e-4` relative float tolerance.
-
-### MVP Ablation Harness Verification (`dev` split, 151 questions — Prompt & RAG Efficiency)
-
-| Exp | Configuration | Schema Recall (%) | Table Precision (%) | Unsafe SQL | Avg Prompt Tokens | Est. Cost / Query |
+| Experiment | Configuration | Schema Recall (%) | Table Precision (%) | Unsafe SQL | Avg Prompt Tokens | Est. Cost / Query |
 | :---: | :--- | ---: | ---: | ---: | ---: | ---: |
 | **A** | LLM + Full Schema | 100.00% | 18.85% | **0** | 4,229.3 | \$0.000693 |
 | **B** | LLM + Schema Retrieval | 95.45% | **71.46%** | **0** | **1,838.3** | \$0.000334 |
 | **C** | LLM + Schema + Glossary + Few-Shot | 95.45% | 71.21% | **0** | 2,074.9 | \$0.000370 |
-| **D** | Full RAG + Validation + Self-Correction | 95.45% | 71.21% | **0** | 2,090.4 | \$0.000376 |
+| **D / E** | Full RAG + Validation + Advanced Self-Correction | 95.45% | 71.21% | **0** | 2,090.4 | \$0.000376 |
 
-> **Running Live LLM Evaluation:** Configure `GEMINI_API_KEY` or `OPENAI_API_KEY` in `.env` and run `make eval-ablation` (`python -m evaluation.ablation --benchmark v1 --split test`) to populate `evaluation/experiments/MVP_ABLATION_REPORT.md` with live hosted LLM Execution Accuracy across all 292 held-out Test questions.
+* **Experiment F — Multi-Model Pareto Matrix ([V3_MULTIMODEL_REPORT.md](evaluation/experiments/V3_MULTIMODEL_REPORT.md)):** Evaluates **Hosted Low-Cost** (`gemini-3.1-flash-lite`), **Hosted Frontier** (`gemini-3-flash-preview`), and **Local Open-Weights** (`ollama/qwen2.5-coder:7b`, \$0.00 API cost) on identical splits with Pareto frontier calculation.
+* **Security & Guardrails:** Verified against **27 adversarial SQL injection / DDL / DML / file-access payloads** with **0 unsafe executions**.
+
+### B. Hourly Zone Demand Forecasting (Rolling-Origin 24h Backtest, [V3_DEEP_FORECASTING_REPORT.md](evaluation/experiments/V3_DEEP_FORECASTING_REPORT.md))
+
+| Model | MAE | RMSE | MAPE (actual >= 10) | MAE vs. Naive | Train Time | Infer Time |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Seasonal Naive (`t - 168h`) | 81.4250 | 86.4341 | 56.45% | +0.00% | 0.0 ms | 0.71 ms |
+| HistGradientBoosting (LightGBM fallback) | 49.9649 | 59.6197 | 35.46% | **+38.64%** | 1,276.0 ms | 11.87 ms |
+| **PyTorch Deep Forecaster (N-HiTS Residual MLP)** | **30.8858** | **45.2531** | **17.54%** | **+62.07%** | 9,653.5 ms | 9.86 ms |
+
+### C. Urban Mobility Anomaly Detection (Synthetic Injection Benchmark, [V3_ANOMALY_REPORT.md](evaluation/experiments/V3_ANOMALY_REPORT.md))
+
+| Detector | Precision | Recall | F1 | FPR (per zone-week) | TP / FP / FN |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **`forecast_residual` (Primary)** | **0.7532** | **1.0000** | **0.8593** | **1.90** | 58 / 19 / 0 |
+| `stl_robust_zscore` | 0.2239 | 1.0000 | 0.3659 | 20.10 | 58 / 201 / 0 |
+| `isolation_forest` | 0.2603 | 0.3276 | 0.2901 | 5.40 | 19 / 54 / 39 |
+
+* Qualitative detections automatically cross-reference 20 verified 2023–2024 NYC holidays, severe weather storms, and city events in `data/schemas/events.yaml`.
+
+### D. Distributed HVFHV Lakehouse Benchmark ([V3_SPARK_HVFHV_BENCHMARK.md](evaluation/experiments/V3_SPARK_HVFHV_BENCHMARK.md))
+
+* **Verified Local ETL Throughput:** **1.55M rows/sec** across 3 Hive partitions (`2024-01`..`2024-03`) with exact `raw == clean + quarantine` reconciliation (`True`).
+* **DuckDB Federated View Latency:** **`3.84 ms`** (partition-pruned provider breakdown) and **`5.05 ms`** (pre-aggregated hourly Uber/Lyft zone rollup).
 
 ---
 
-## 6. Quickstart (Reproducible from Public Data)
+## 3. REST API Endpoints (`FastAPI`)
+
+| Method | Endpoint | Purpose |
+| :---: | :--- | :--- |
+| `POST` | `/api/v1/query` | Multi-turn NL-to-SQL with caching, guardrails, self-correction, grounded explanation & Plotly viz |
+| `GET` | `/api/v1/history` | Recent query history across conversations |
+| `GET` | `/api/v1/conversations/{id}` | Full multi-turn transcript for a conversation |
+| `POST` | `/api/v1/forecast` | 24h–72h hourly pickup demand forecast per NYC taxi zone |
+| `GET` | `/api/v1/anomalies` | Zone-hour or borough-day anomaly detection with NYC event context |
+| `GET` | `/api/v1/traces` | Recent observability traces (latency, tokens, USD cost, SQL attempts) |
+| `GET` | `/api/v1/health` | Service liveness & read-only DuckDB connectivity probe |
+| `GET` | `/metrics` | Prometheus metrics exposition (`QPS`, latency histograms, token burn, cost, cache hits) |
+
+---
+
+## 4. Quickstart & Verification
 
 ```bash
 # 1. Setup environment and install dependencies
 cp .env.example .env
-make setup
+pip install -e ".[dev]"
+# Optional extras: pip install -e ".[deep,spark,cloud]"
 
-# 2. Download sample data (1 month, ~50 MB) or full dataset (24 months, ~81.5M rows)
-make download-sample
-# make download-full
+# 2. Download sample data & build DuckDB star schema + spatial geometry
+python -m data.ingestion.download_tlc --mode sample
+python -m data.ingestion.download_weather
+python -m data.ingestion.generate_dimensions
+python -m data.preprocessing.build_duckdb
 
-# 3. Verify raw Parquet manifest & build DuckDB star schema + DQ report
-make verify-raw
-make ingest
+# 3. Run linter and full automated test suite (89 tests)
+ruff check .
+pytest -v
 
-# 4. Run linter and full automated test suite
-make lint
-make test
+# 4. Run FastAPI + Streamlit locally
+python -m uvicorn backend.api.main:app --host 0.0.0.0 --port 8000 --reload
+python -m streamlit run frontend/app.py --server.port 8501
 
-# 5. Launch FastAPI backend + Streamlit UI via Docker Compose
-make up
-# API Docs: http://localhost:8000/docs
-# Streamlit UI: http://localhost:8501
+# 5. Launch full monitoring stack (API + UI + PostgreSQL + Prometheus + Grafana)
+docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up --build -d
+# API Docs:   http://localhost:8000/docs
+# Streamlit:  http://localhost:8501
+# Prometheus: http://localhost:9090
+# Grafana:    http://localhost:3000
 ```
 
 ---
 
-## 7. Repository Structure
+## 5. Repository Structure
 
 ```text
 TransitIQ/
 ├── data/
-│   ├── ingestion/       # Idempotent NYC TLC, NOAA weather, and dimension loaders
+│   ├── ingestion/       # NYC TLC Yellow/Green + HVFHV (PySpark/Polars) + NOAA Weather + GeoJSON
 │   ├── quality/         # Polars schema normalization & 6-rule quarantine engine
-│   ├── preprocessing/   # DuckDB star-schema builder & DQ reconciliation report
-│   ├── schemas/         # catalog.yaml, glossary.yaml, Pydantic loader, date_resolver
+│   ├── preprocessing/   # DuckDB star-schema, spatial geometry & federated HVFHV views
+│   ├── schemas/         # catalog.yaml (12 tables), glossary.yaml, events.yaml, date_resolver
 │   └── db.py            # Hardened read-only DuckDB connection manager
 ├── text_to_sql/
-│   ├── retrieval/       # Three-corpus hybrid search (BM25 + dense cosine RRF + FK graph)
-│   ├── generation/      # Provider-agnostic LLM adapter, prompt builder, query guard
+│   ├── retrieval/       # 3-corpus hybrid search (BM25 + dense cosine RRF + FK BFS)
+│   ├── generation/      # Gemini, OpenAI, Ollama (local), Mock adapters + Query Guard
 │   ├── validation/      # sqlglot AST security & schema allowlist validator
-│   ├── correction/      # Basic SQL self-correction loop (<= 2 retries)
+│   ├── correction/      # Structured DuckDB error parser, re-retrieval & plausibility checks
+│   ├── conversation/    # Multi-turn follow-up query rewriter
+│   ├── caching/         # Two-tier exact + entity-guarded semantic query cache
 │   ├── explanation/     # Numerically grounded natural-language result explainer
-│   ├── visualization/   # Automatic chart selector (metric, line, bar, histogram)
-│   ├── prompts/         # Versioned prompt templates (v1_full_schema, v2_rag_context, v1_self_correction)
-│   └── pipeline.py      # End-to-end Experiments A–D execution pipeline
+│   └── visualization/   # Auto chart & geospatial choropleth/scatter selector
+├── ml/
+│   ├── forecasting/     # Causal features, Seasonal Naive, LightGBM, PyTorch N-HiTS MLP & backtests
+│   └── anomaly_detection/ # Forecast Residual, STL Robust Z-Score, Isolation Forest & synthetic eval
 ├── evaluation/
-│   ├── benchmark/       # Benchmark v0 (220 q) & v1 (590 q) template-split generators
-│   ├── metrics/         # Multiset EX comparator, schema-linking & failure categorizer
-│   ├── experiments/     # Committed JSON + Markdown evaluation & ablation reports
-│   ├── runner.py        # Experiment A–D evaluation harness
-│   └── ablation.py      # Side-by-side MVP ablation study runner
+│   ├── benchmark/       # v0 (220), v1 (590), v2 (1,018) & conversational (100) generators
+│   ├── experiments/     # Committed JSON + Markdown ablation, ML, anomaly, multimodel & Spark reports
+│   ├── runner.py        # Experiments A–E evaluation harness
+│   ├── ablation.py      # Side-by-side ablation study runner
+│   └── multimodel.py    # Experiment F multi-model Pareto evaluation runner
 ├── backend/
-│   ├── api/             # FastAPI REST endpoints (/query, /health, /traces) & rate limiter
-│   └── observability/   # SQLite trace store (§17)
-├── frontend/            # Streamlit UI & Plotly interactive chart renderer
-├── tests/               # Unit, DQ, adversarial security, retrieval, API, and UI tests
+│   ├── api/             # FastAPI service (/query, /forecast, /anomalies, /history, /metrics)
+│   ├── memory/          # Multi-turn conversation store
+│   └── observability/   # SQLite & PostgreSQL trace stores + Prometheus metrics exporter
+├── frontend/            # Streamlit multi-turn chat, Plotly choropleth, forecast & anomaly views
+├── infrastructure/
+│   ├── monitoring/      # Prometheus scrape config & Grafana overview dashboard JSON
+│   └── aws/             # Terraform IaC (S3 lakehouse, ECR, ECS Fargate, Secrets Manager, Budgets)
+├── tests/               # 89 automated tests across DQ, security, RAG, ML, anomaly, Spark & infra
 ├── Dockerfile
 ├── docker-compose.yml
-├── Makefile
+├── docker-compose.monitoring.yml
 └── .github/workflows/ci.yml
 ```
-
----
-
-## 8. Limitations & Roadmap (V2 / V3)
-
-* **Current MVP Limitations:** Historical NYC Yellow & Green Taxi data (`2023–2024`) only; zone-level geography (no point lat/lon); single-turn queries without conversational memory.
-* **V2 Roadmap:** Multi-turn conversational context & query history, advanced self-correction with targeted re-retrieval, zone-level choropleth maps (`DuckDB spatial`), and hourly zone demand forecasting (`LightGBM` vs. seasonal naive baseline).
-* **V3 Roadmap:** Urban mobility anomaly detection (forecast residuals, STL + robust z-score, Isolation Forest), multi-model comparison (hosted + local Ollama coder models), PySpark distributed ETL for 400M+ HVFHV (Uber/Lyft) records, and AWS ECS Fargate + Prometheus/Grafana deployment.
