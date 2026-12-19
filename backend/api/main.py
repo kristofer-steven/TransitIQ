@@ -12,7 +12,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 
 from backend.api.rate_limit import SlidingWindowRateLimiter
 from backend.api.schemas import (
@@ -32,6 +32,11 @@ from backend.api.schemas import (
     VisualizationSpec,
 )
 from backend.memory.conversation_store import ConversationTurn, SQLiteConversationStore
+from backend.observability.metrics import TransitIQMetrics
+from backend.observability.postgres_store import (
+    create_conversation_store,
+    create_trace_store,
+)
 from backend.observability.trace_store import (
     DEFAULT_TRACE_DB_PATH,
     QueryTraceRecord,
@@ -98,8 +103,10 @@ def create_app(
         experiment_mode="D",
         db_path=resolved_db_path,
     )
-    active_trace_store = trace_store or SQLiteTraceStore(db_path=resolved_state_path)
-    active_conv_store = conversation_store or SQLiteConversationStore(db_path=resolved_state_path)
+    active_trace_store = trace_store or create_trace_store(sqlite_path=resolved_state_path)
+    active_conv_store = conversation_store or create_conversation_store(
+        sqlite_path=resolved_state_path
+    )
     active_cache = query_cache if query_cache is not None else QueryCache()
     active_rewriter = rewriter or QuestionRewriter()
     active_rate_limiter = rate_limiter or SlidingWindowRateLimiter(
@@ -114,6 +121,13 @@ def create_app(
     app.state.rewriter = active_rewriter
     app.state.rate_limiter = active_rate_limiter
     app.state.db_path = resolved_db_path
+    app.state.metrics = TransitIQMetrics()
+
+    @app.get("/metrics")
+    def prometheus_metrics() -> Response:
+        """Expose Prometheus metrics for Grafana / alerting scraping (§14 & §17 PRD)."""
+        payload, content_type = app.state.metrics.render_prometheus()
+        return Response(content=payload, media_type=content_type)
 
     @app.get("/api/v1/health", response_model=HealthResponse)
     def health_check() -> HealthResponse:
@@ -205,6 +219,12 @@ def create_app(
                     total_latency_ms=elapsed_ms,
                     rows_returned=int(cached.get("row_count", 0)),
                 )
+            )
+            app.state.metrics.record_cache_hit(
+                tier=str(cache_lookup.tier),
+                status=str(cached.get("status", "ok")),
+                experiment_mode=str(getattr(app.state.pipeline, "experiment_mode", "D")),
+                total_latency_ms=elapsed_ms,
             )
             viz_obj = (
                 VisualizationSpec.model_validate(cached["visualization"])
@@ -302,6 +322,19 @@ def create_app(
             error=result.error,
         )
         app.state.trace_store.log_trace(trace)
+        app.state.metrics.record_pipeline_query(
+            status=result.status,
+            experiment_mode=str(getattr(app.state.pipeline, "experiment_mode", "D")),
+            total_latency_ms=result.total_latency_ms,
+            execution_time_ms=result.execution_time_ms,
+            correction_attempts=result.correction_attempts,
+            validation_failed=bool(result.validation_errors),
+            provider=meta.provider if meta else None,
+            model=meta.model if meta else None,
+            prompt_tokens=meta.prompt_tokens if meta else 0,
+            completion_tokens=meta.completion_tokens if meta else 0,
+            estimated_cost_usd=meta.estimated_cost_usd if meta else 0.0,
+        )
 
         turn_idx = app.state.conversation_store.next_turn_index(conversation_id)
         app.state.conversation_store.append_turn(
