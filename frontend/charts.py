@@ -198,3 +198,36 @@ def build_plotly_figure(
         return fig
 
     return None
+
+
+def build_forecast_figure(
+    predictions: list[dict[str, Any]],
+    zone_id: int,
+    model_name: str = "LightGBM",
+) -> go.Figure | None:
+    """Build an interactive Plotly line chart for hourly zone demand predictions (F-009)."""
+    if not predictions:
+        return None
+    x_vals = [p["hour_ts"] for p in predictions]
+    y_vals = [p["predicted_trips"] for p in predictions]
+    fig = go.Figure(
+        data=[
+            go.Scatter(
+                x=x_vals,
+                y=y_vals,
+                mode="lines+markers",
+                name=f"Forecast ({model_name})",
+                line={"width": 2.5, "color": "#EA580C", "dash": "solid"},
+                marker={"size": 6},
+            )
+        ]
+    )
+    fig.update_layout(
+        title=f"Hourly Demand Forecast — Zone {zone_id} ({model_name})",
+        xaxis_title="Hour (NYC Local Time)",
+        yaxis_title="Predicted Pickups",
+        template="plotly_white",
+        height=400,
+        margin={"l": 40, "r": 20, "t": 50, "b": 40},
+    )
+    return fig

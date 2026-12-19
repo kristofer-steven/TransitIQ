@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 import streamlit as st
 
-from frontend.charts import build_plotly_figure
+from frontend.charts import build_forecast_figure, build_plotly_figure
 
 DEFAULT_API_URL = os.getenv("TRANSITIQ_API_URL", "http://localhost:8000")
 
@@ -214,6 +214,36 @@ def main() -> None:
             col2.metric("DuckDB Exec (ms)", f"{data.get('execution_time_ms', 0.0):.2f}")
             col3.metric("Total Latency (ms)", f"{data.get('total_latency_ms', 0.0):.2f}")
             col4.metric("Self-Correction Retries", str(data.get("correction_attempts", 0)))
+
+    st.divider()
+    with st.expander("📈 Hourly Zone Demand Forecasting (V2 — LightGBM)"):
+        fc1, fc2, fc3 = st.columns(3)
+        fc_zone = fc1.number_input("Taxi Zone ID", min_value=1, max_value=265, value=132)
+        fc_origin = fc2.text_input("Forecast Origin (ISO-8601)", value="2024-12-31T00:00:00")
+        fc_horizon = fc3.slider("Horizon (Hours)", min_value=6, max_value=72, value=24)
+        if st.button("Generate Demand Forecast"):
+            try:
+                url = f"{api_url.rstrip('/')}/api/v1/forecast"
+                with httpx.Client(timeout=httpx.Timeout(30.0)) as client:
+                    f_resp = client.post(
+                        url,
+                        json={
+                            "zone_id": int(fc_zone),
+                            "origin": fc_origin,
+                            "horizon_hours": int(fc_horizon),
+                        },
+                    )
+                    f_resp.raise_for_status()
+                    f_data = f_resp.json()
+                f_fig = build_forecast_figure(
+                    predictions=f_data.get("predictions") or [],
+                    zone_id=int(fc_zone),
+                    model_name=str(f_data.get("model_name") or "LightGBM"),
+                )
+                if f_fig is not None:
+                    st.plotly_chart(f_fig, use_container_width=True)
+            except Exception as exc:
+                st.error(f"Forecast request failed: {exc}")
 
 
 if __name__ == "__main__":
