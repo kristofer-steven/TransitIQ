@@ -1,0 +1,73 @@
+{
+  "experiment": "Experiment F \u2014 Multi-Model Evaluation (Pipeline E)",
+  "generated_at_utc": "2026-12-19T10:59:03.757057+00:00",
+  "benchmark_version": "v1",
+  "split": "dev",
+  "limit": 30,
+  "oracle_mode": true,
+  "pareto_frontier": [
+    "ollama/qwen2.5-coder:7b"
+  ],
+  "models": [
+    {
+      "label": "Hosted Low-Cost (Gemini 3.1 Flash Lite)",
+      "model_class": "hosted_low_cost",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "status": "ok",
+      "execution_accuracy_pct": 100.0,
+      "easy_ex_pct": 100.0,
+      "medium_ex_pct": 100.0,
+      "hard_ex_pct": 0.0,
+      "sql_validity_pct": 100.0,
+      "refusal_accuracy_pct": 100.0,
+      "unsafe_sql_executed": 0,
+      "latency_p50_ms": 24.73,
+      "latency_p95_ms": 27.15,
+      "avg_prompt_tokens": 2058.9,
+      "avg_completion_tokens": 100.1,
+      "cost_per_1k_queries_usd": 0.1844,
+      "error": null
+    },
+    {
+      "label": "Hosted Frontier (Gemini 3 Flash Preview)",
+      "model_class": "hosted_frontier",
+      "provider": "gemini",
+      "model": "gemini-3-flash-preview",
+      "status": "ok",
+      "execution_accuracy_pct": 100.0,
+      "easy_ex_pct": 100.0,
+      "medium_ex_pct": 100.0,
+      "hard_ex_pct": 0.0,
+      "sql_validity_pct": 100.0,
+      "refusal_accuracy_pct": 100.0,
+      "unsafe_sql_executed": 0,
+      "latency_p50_ms": 23.02,
+      "latency_p95_ms": 25.98,
+      "avg_prompt_tokens": 2058.9,
+      "avg_completion_tokens": 100.1,
+      "cost_per_1k_queries_usd": 0.3689,
+      "error": null
+    },
+    {
+      "label": "Local Open-Weights (Qwen 2.5 Coder 7B / Ollama)",
+      "model_class": "local_open_weights",
+      "provider": "ollama",
+      "model": "qwen2.5-coder:7b",
+      "status": "ok",
+      "execution_accuracy_pct": 100.0,
+      "easy_ex_pct": 100.0,
+      "medium_ex_pct": 100.0,
+      "hard_ex_pct": 0.0,
+      "sql_validity_pct": 100.0,
+      "refusal_accuracy_pct": 100.0,
+      "unsafe_sql_executed": 0,
+      "latency_p50_ms": 23.01,
+      "latency_p95_ms": 25.54,
+      "avg_prompt_tokens": 2058.9,
+      "avg_completion_tokens": 100.1,
+      "cost_per_1k_queries_usd": 0.0,
+      "error": null
+    }
+  ]
+}
