@@ -155,3 +155,31 @@ class TracesResponse(BaseModel):
 
     count: int
     traces: list[TraceSummaryItem]
+
+
+class AnomalyItem(BaseModel):
+    """Single detected urban mobility anomaly (§15.3 PRD)."""
+
+    level: Literal["zone", "borough"]
+    entity_id: str
+    entity_name: str
+    timestamp: str
+    actual: float
+    expected: float
+    deviation_pct: float
+    z_score: float
+    severity: Literal["low", "medium", "high", "critical"]
+    direction: Literal["drop", "spike"]
+    method: str
+    possible_event_context: str | None = None
+
+
+class AnomaliesResponse(BaseModel):
+    """Response body for GET /api/v1/anomalies (§15.3 PRD)."""
+
+    date: str | None = None
+    level: Literal["zone", "borough"]
+    method: str
+    count: int
+    total_points_evaluated: int
+    anomalies: list[AnomalyItem] = Field(default_factory=list)

@@ -7,15 +7,17 @@ import logging
 import os
 import time
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 
 from backend.api.rate_limit import SlidingWindowRateLimiter
 from backend.api.schemas import (
+    AnomaliesResponse,
+    AnomalyItem,
     ConversationDetailResponse,
     ForecastPoint,
     ForecastRequest,
@@ -37,7 +39,16 @@ from backend.observability.trace_store import (
 )
 from data.db import execute_readonly_query
 from data.ingestion.config import settings as ingestion_settings
-from ml.forecasting.features import load_zone_hourly_panel_from_duckdb
+from ml.anomaly_detection.detectors import (
+    ForecastResidualDetector,
+    IsolationForestDetector,
+    STLRobustZScoreDetector,
+)
+from ml.anomaly_detection.schemas import load_events_calendar
+from ml.forecasting.features import (
+    generate_synthetic_zone_hourly_panel,
+    load_zone_hourly_panel_from_duckdb,
+)
 from ml.forecasting.models import (
     DEFAULT_MODEL_PATH,
     DemandForecaster,
@@ -447,6 +458,93 @@ def create_app(
             horizon_hours=body.horizon_hours,
             model_name=model_label,
             predictions=points,
+        )
+
+    @app.get("/api/v1/anomalies", response_model=AnomaliesResponse)
+    def get_anomalies(
+        target_date: str | None = Query(default=None, alias="date"),
+        level: Literal["zone", "borough"] = Query(default="zone"),
+        method: Literal[
+            "forecast_residual", "stl_robust_zscore", "isolation_forest"
+        ] = Query(default="forecast_residual"),
+        limit: int = Query(default=50, ge=1, le=200),
+    ) -> AnomaliesResponse:
+        """Detect urban mobility anomalies at (zone, hour) or (borough, day) level (§15.3)."""
+        parsed_date: date | None = None
+        if target_date is not None:
+            try:
+                parsed_date = date.fromisoformat(target_date)
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Invalid ISO date '{target_date}'. Expected YYYY-MM-DD.",
+                ) from exc
+
+        panel_df = load_zone_hourly_panel_from_duckdb(
+            db_path=app.state.db_path,
+            top_n_zones=10,
+        )
+        # Fallback to deterministic synthetic panel if DB is empty or lacks history
+        if panel_df.is_empty() or panel_df.height < 168:
+            anchor_end = (
+                datetime.combine(parsed_date, datetime.max.time()).replace(
+                    minute=0, second=0, microsecond=0
+                )
+                if parsed_date is not None
+                else datetime(2024, 12, 31, 23, 0)
+            )
+            start_ts = anchor_end - timedelta(days=28) + timedelta(hours=1)
+            panel_df = generate_synthetic_zone_hourly_panel(
+                zone_ids=[132, 138, 161, 230, 237],
+                num_days=28,
+                start_ts=start_ts,
+                seed=42,
+            )
+
+        detector_map = {
+            "forecast_residual": ForecastResidualDetector(
+                z_threshold=3.0, min_deviation_pct=0.25
+            ),
+            "stl_robust_zscore": STLRobustZScoreDetector(
+                z_threshold=3.5, min_deviation_pct=0.25
+            ),
+            "isolation_forest": IsolationForestDetector(
+                contamination=0.03, min_deviation_pct=0.25
+            ),
+        }
+        detector = detector_map[method]
+        events = load_events_calendar()
+        summary = detector.detect(panel_df, level=level, events=events)
+
+        filtered = summary.anomalies
+        if parsed_date is not None:
+            filtered = [a for a in filtered if a.timestamp.date() == parsed_date]
+
+        items = [
+            AnomalyItem(
+                level=a.level,
+                entity_id=a.entity_id,
+                entity_name=a.entity_name,
+                timestamp=a.timestamp.isoformat(),
+                actual=a.actual,
+                expected=a.expected,
+                deviation_pct=a.deviation_pct,
+                z_score=a.z_score,
+                severity=a.severity,
+                direction=a.direction,
+                method=a.method,
+                possible_event_context=a.possible_event_context,
+            )
+            for a in filtered[:limit]
+        ]
+
+        return AnomaliesResponse(
+            date=parsed_date.isoformat() if parsed_date is not None else None,
+            level=level,
+            method=method,
+            count=len(items),
+            total_points_evaluated=summary.total_points_evaluated,
+            anomalies=items,
         )
 
     @app.get("/api/v1/traces", response_model=TracesResponse)
