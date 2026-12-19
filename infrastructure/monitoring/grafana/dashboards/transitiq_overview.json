@@ -1,0 +1,91 @@
+{
+  "uid": "transitiq-overview",
+  "title": "TransitIQ — Production AI & Mobility Observability",
+  "tags": ["transitiq", "text-to-sql", "duckdb", "llm"],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Query Throughput (QPS by Status)",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "targets": [
+        {
+          "expr": "sum by (status) (rate(transitiq_queries_total[5m]))",
+          "legendFormat": "{{status}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "End-to-End Latency p50 / p95 (Seconds)",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(transitiq_query_latency_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(transitiq_query_latency_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p95"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "LLM Token Burn Rate (Tokens/sec)",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "targets": [
+        {
+          "expr": "sum by (model, token_type) (rate(transitiq_llm_tokens_total[5m]))",
+          "legendFormat": "{{model}} ({{token_type}})"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Cumulative Estimated LLM Cost (USD)",
+      "gridPos": {"h": 8, "w": 6, "x": 12, "y": 8},
+      "targets": [
+        {
+          "expr": "sum(transitiq_llm_cost_usd_total)",
+          "legendFormat": "USD"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Cache Hit Rate (%)",
+      "gridPos": {"h": 8, "w": 6, "x": 18, "y": 8},
+      "targets": [
+        {
+          "expr": "100 * sum(transitiq_cache_hits_total) / clamp_min(sum(transitiq_queries_total), 1)",
+          "legendFormat": "Hit %"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "SQL Validation Failures & Self-Correction Retries",
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 16},
+      "targets": [
+        {
+          "expr": "rate(transitiq_sql_validation_failures_total[5m])",
+          "legendFormat": "Validation Failures / s"
+        },
+        {
+          "expr": "rate(transitiq_self_correction_retries_total[5m])",
+          "legendFormat": "Self-Correction Retries / s"
+        }
+      ]
+    }
+  ]
+}
