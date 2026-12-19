@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 APIQueryStatus = Literal["ok", "clarification_needed", "refused", "error"]
 VisualizationType = Literal["metric", "line", "bar", "histogram", "scatter", "choropleth", "table"]
@@ -84,6 +84,41 @@ class ConversationDetailResponse(BaseModel):
     conversation_id: str
     turn_count: int
     turns: list[HistoryItem]
+
+
+class ForecastRequest(BaseModel):
+    """Request body for POST /api/v1/forecast (§15.2 PRD)."""
+
+    zone_id: int = Field(..., ge=1, le=265, description="NYC TLC Taxi Zone ID (1-265).")
+    origin: str = Field(
+        default="2024-12-31T00:00:00",
+        description="ISO-8601 forecast origin timestamp.",
+    )
+    horizon_hours: int = Field(
+        default=24,
+        ge=1,
+        le=168,
+        description="Number of future hours to predict (1-168).",
+    )
+
+
+class ForecastPoint(BaseModel):
+    """A single hourly demand prediction point."""
+
+    hour_ts: str
+    predicted_trips: float
+
+
+class ForecastResponse(BaseModel):
+    """Response body for POST /api/v1/forecast (§15.2 PRD)."""
+
+    model_config = ConfigDict(protected_namespaces=())
+
+    zone_id: int
+    origin: str
+    horizon_hours: int
+    model_name: str
+    predictions: list[ForecastPoint]
 
 
 class HealthResponse(BaseModel):

@@ -17,6 +17,9 @@ from fastapi import FastAPI, HTTPException, Request
 from backend.api.rate_limit import SlidingWindowRateLimiter
 from backend.api.schemas import (
     ConversationDetailResponse,
+    ForecastPoint,
+    ForecastRequest,
+    ForecastResponse,
     HealthResponse,
     HistoryItem,
     HistoryResponse,
@@ -34,6 +37,13 @@ from backend.observability.trace_store import (
 )
 from data.db import execute_readonly_query
 from data.ingestion.config import settings as ingestion_settings
+from ml.forecasting.features import load_zone_hourly_panel_from_duckdb
+from ml.forecasting.models import (
+    DEFAULT_MODEL_PATH,
+    DemandForecaster,
+    SeasonalNaiveForecaster,
+    forecast_zone_horizon,
+)
 from text_to_sql.caching.query_cache import QueryCache
 from text_to_sql.conversation.rewriter import QuestionRewriter
 from text_to_sql.explanation.explainer import generate_grounded_explanation
@@ -391,6 +401,52 @@ def create_app(
             conversation_id=conversation_id,
             turn_count=len(items),
             turns=items,
+        )
+
+    @app.post("/api/v1/forecast", response_model=ForecastResponse)
+    def forecast_demand(body: ForecastRequest) -> ForecastResponse:
+        """Predict hourly pickup demand for a taxi zone over the next horizon_hours (§15.2)."""
+        try:
+            origin_dt = datetime.fromisoformat(body.origin)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Invalid ISO-8601 origin timestamp '{body.origin}'.",
+            ) from exc
+
+        panel_df = load_zone_hourly_panel_from_duckdb(
+            db_path=app.state.db_path,
+            zone_ids=[body.zone_id],
+        )
+
+        model: DemandForecaster | SeasonalNaiveForecaster | None = None
+        model_label = SeasonalNaiveForecaster.model_name
+        if DEFAULT_MODEL_PATH.is_file():
+            try:
+                loaded = DemandForecaster.load(DEFAULT_MODEL_PATH)
+                model = loaded
+                model_label = loaded.model_name
+            except Exception as exc:
+                logger.warning("Could not load persisted forecast model: %s", exc)
+        elif panel_df.height >= 48:
+            trained = DemandForecaster().fit(panel_df)
+            model = trained
+            model_label = trained.model_name
+
+        raw_preds = forecast_zone_horizon(
+            history_df=panel_df,
+            zone_id=body.zone_id,
+            origin=origin_dt,
+            horizon_hours=body.horizon_hours,
+            model=model,
+        )
+        points = [ForecastPoint(**p) for p in raw_preds]
+        return ForecastResponse(
+            zone_id=body.zone_id,
+            origin=origin_dt.isoformat(),
+            horizon_hours=body.horizon_hours,
+            model_name=model_label,
+            predictions=points,
         )
 
     @app.get("/api/v1/traces", response_model=TracesResponse)
