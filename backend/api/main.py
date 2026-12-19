@@ -480,12 +480,16 @@ def create_app(
                     detail=f"Invalid ISO date '{target_date}'. Expected YYYY-MM-DD.",
                 ) from exc
 
-        panel_df = load_zone_hourly_panel_from_duckdb(
-            db_path=app.state.db_path,
-            top_n_zones=10,
-        )
+        try:
+            panel_df = load_zone_hourly_panel_from_duckdb(
+                db_path=app.state.db_path,
+                top_n_zones=10,
+            )
+        except Exception as exc:
+            logger.warning("DuckDB anomaly panel unavailable (%s); using synthetic fallback.", exc)
+            panel_df = None
         # Fallback to deterministic synthetic panel if DB is empty or lacks history
-        if panel_df.is_empty() or panel_df.height < 168:
+        if panel_df is None or panel_df.is_empty() or panel_df.height < 168:
             anchor_end = (
                 datetime.combine(parsed_date, datetime.max.time()).replace(
                     minute=0, second=0, microsecond=0
