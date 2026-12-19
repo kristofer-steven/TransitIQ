@@ -1,0 +1,41 @@
+{
+  "generated_at_utc": "2026-12-19T11:09:36.257209+00:00",
+  "horizon_hours": 24,
+  "rolling_origins_evaluated": 3,
+  "best_model": "PyTorch Deep Forecaster (N-HiTS Residual MLP)",
+  "models": [
+    {
+      "key": "seasonal_naive",
+      "name": "Seasonal Naive (t-168h)",
+      "mae": 81.425,
+      "rmse": 86.4341,
+      "mape_pct": 56.45,
+      "n_points": 216,
+      "mae_improvement_vs_naive_pct": 0.0,
+      "total_train_ms": 0.01,
+      "total_infer_ms": 0.71
+    },
+    {
+      "key": "lightgbm",
+      "name": "HistGradientBoosting (LightGBM fallback)",
+      "mae": 49.9649,
+      "rmse": 59.6197,
+      "mape_pct": 35.46,
+      "n_points": 216,
+      "mae_improvement_vs_naive_pct": 38.64,
+      "total_train_ms": 1276.02,
+      "total_infer_ms": 11.87
+    },
+    {
+      "key": "pytorch_deep",
+      "name": "PyTorch Deep Forecaster (N-HiTS Residual MLP)",
+      "mae": 30.8858,
+      "rmse": 45.2531,
+      "mape_pct": 17.54,
+      "n_points": 216,
+      "mae_improvement_vs_naive_pct": 62.07,
+      "total_train_ms": 9653.48,
+      "total_infer_ms": 9.86
+    }
+  ]
+}

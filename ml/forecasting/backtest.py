@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -205,20 +206,191 @@ def run_forecast_backtest_pipeline(
     return result
 
 
+def run_three_way_forecast_comparison(
+    panel_df: pl.DataFrame | None = None,
+    *,
+    horizon_hours: int = 24,
+    step_days: int = 7,
+    min_train_days: int = 14,
+    epochs: int = 45,
+    output_dir: Path = EXPERIMENTS_DIR,
+) -> dict[str, Any]:
+    """Compare Seasonal Naive vs. LightGBM vs. PyTorch Deep Forecaster on identical folds."""
+    from ml.forecasting.deep_model import PyTorchDemandForecaster
+
+    df = panel_df if panel_df is not None else generate_synthetic_zone_hourly_panel(num_days=42)
+    valid_df = df.filter(pl.col("lag_168h").is_not_null()).sort("hour_ts")
+    if valid_df.height < 48:
+        raise ValueError("Insufficient hourly observations with 168h lag for rolling backtest.")
+
+    min_ts: datetime = valid_df["hour_ts"].min()  # type: ignore[assignment]
+    max_ts: datetime = valid_df["hour_ts"].max()  # type: ignore[assignment]
+
+    origins: list[datetime] = []
+    cursor = min_ts + timedelta(days=min_train_days)
+    while cursor + timedelta(hours=horizon_hours) <= max_ts:
+        origins.append(cursor)
+        cursor += timedelta(days=step_days)
+    if not origins:
+        total_hours = int((max_ts - min_ts).total_seconds() // 3600)
+        origins = [min_ts + timedelta(hours=max(int(total_hours * 0.8), 24))]
+
+    all_actuals: list[np.ndarray] = []
+    preds_map: dict[str, list[np.ndarray]] = {"naive": [], "gbr": [], "deep": []}
+    train_ms: dict[str, float] = {"naive": 0.0, "gbr": 0.0, "deep": 0.0}
+    infer_ms: dict[str, float] = {"naive": 0.0, "gbr": 0.0, "deep": 0.0}
+    gbr_label = "LightGBM"
+
+    for origin in origins:
+        horizon_end = origin + timedelta(hours=horizon_hours)
+        train_slice = valid_df.filter(pl.col("hour_ts") < origin)
+        eval_slice = valid_df.filter(
+            (pl.col("hour_ts") >= origin) & (pl.col("hour_ts") < horizon_end)
+        )
+        if train_slice.height < 24 or eval_slice.height == 0:
+            continue
+
+        all_actuals.append(eval_slice[TARGET_COLUMN].to_numpy().astype(np.float64))
+
+        # 1. Seasonal Naive
+        t0 = time.perf_counter_ns()
+        naive = SeasonalNaiveForecaster().fit(train_slice)
+        train_ms["naive"] += (time.perf_counter_ns() - t0) / 1_000_000.0
+        t1 = time.perf_counter_ns()
+        preds_map["naive"].append(naive.predict(eval_slice))
+        infer_ms["naive"] += (time.perf_counter_ns() - t1) / 1_000_000.0
+
+        # 2. Gradient Boosted Trees (LightGBM / HistGBR)
+        t0 = time.perf_counter_ns()
+        gbr = DemandForecaster(random_state=42).fit(train_slice)
+        train_ms["gbr"] += (time.perf_counter_ns() - t0) / 1_000_000.0
+        gbr_label = gbr.model_name
+        t1 = time.perf_counter_ns()
+        preds_map["gbr"].append(gbr.predict(eval_slice))
+        infer_ms["gbr"] += (time.perf_counter_ns() - t1) / 1_000_000.0
+
+        # 3. PyTorch Deep Forecaster
+        t0 = time.perf_counter_ns()
+        deep = PyTorchDemandForecaster(epochs=epochs, random_state=42).fit(train_slice)
+        train_ms["deep"] += (time.perf_counter_ns() - t0) / 1_000_000.0
+        t1 = time.perf_counter_ns()
+        preds_map["deep"].append(deep.predict(eval_slice))
+        infer_ms["deep"] += (time.perf_counter_ns() - t1) / 1_000_000.0
+
+    y_true = np.concatenate(all_actuals)
+    naive_m = compute_forecast_metrics(y_true, np.concatenate(preds_map["naive"]))
+    gbr_m = compute_forecast_metrics(y_true, np.concatenate(preds_map["gbr"]))
+    deep_m = compute_forecast_metrics(y_true, np.concatenate(preds_map["deep"]))
+
+    def _imp(mae_val: float) -> float:
+        if naive_m["mae"] <= 0:
+            return 0.0
+        return round(((naive_m["mae"] - mae_val) / naive_m["mae"]) * 100.0, 2)
+
+    models_summary = [
+        {
+            "key": "seasonal_naive",
+            "name": SeasonalNaiveForecaster.model_name,
+            **naive_m,
+            "mae_improvement_vs_naive_pct": 0.0,
+            "total_train_ms": round(train_ms["naive"], 2),
+            "total_infer_ms": round(infer_ms["naive"], 2),
+        },
+        {
+            "key": "lightgbm",
+            "name": gbr_label,
+            **gbr_m,
+            "mae_improvement_vs_naive_pct": _imp(gbr_m["mae"]),
+            "total_train_ms": round(train_ms["gbr"], 2),
+            "total_infer_ms": round(infer_ms["gbr"], 2),
+        },
+        {
+            "key": "pytorch_deep",
+            "name": PyTorchDemandForecaster.model_name,
+            **deep_m,
+            "mae_improvement_vs_naive_pct": _imp(deep_m["mae"]),
+            "total_train_ms": round(train_ms["deep"], 2),
+            "total_infer_ms": round(infer_ms["deep"], 2),
+        },
+    ]
+    winner = min(models_summary, key=lambda item: item["mae"])
+
+    report: dict[str, Any] = {
+        "generated_at_utc": datetime.now(UTC).isoformat(),
+        "horizon_hours": horizon_hours,
+        "rolling_origins_evaluated": len(all_actuals),
+        "best_model": winner["name"],
+        "models": models_summary,
+    }
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "v3_deep_forecasting_report.json").write_text(
+        json.dumps(report, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    md_lines = [
+        "# TransitIQ V3 — Three-Way Demand Forecasting Comparison (§13.1 PRD)",
+        "",
+        f"**Generated At (UTC):** `{report['generated_at_utc']}`  ",
+        f"**Forecast Horizon:** `{horizon_hours} hours`  ",
+        f"**Rolling Origins Evaluated:** `{len(all_actuals)}`  ",
+        f"**Lowest MAE Model:** **{winner['name']}** (`MAE = {winner['mae']:.4f}`)",
+        "",
+        "## Seasonal Naive vs. LightGBM vs. PyTorch Deep Forecaster",
+        "",
+        (
+            "| Model | MAE | RMSE | MAPE (%) | MAE vs. Naive | "
+            "Train Time (ms) | Infer Time (ms) |"
+        ),
+        "| :--- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for item in models_summary:
+        md_lines.append(
+            f"| {item['name']} | **{item['mae']:.4f}** | {item['rmse']:.4f} | "
+            f"{item['mape_pct']:.2f}% | {item['mae_improvement_vs_naive_pct']:+.2f}% | "
+            f"{item['total_train_ms']:.1f} | {item['total_infer_ms']:.2f} |"
+        )
+
+    md_lines.extend(
+        [
+            "",
+            "> **Engineering Takeaway:** Comparing tabular GBDT against a PyTorch N-HiTS-inspired "
+            "residual MLP on identical causal rolling-origin splits quantifies the exact accuracy "
+            "vs. training-compute trade-off.",
+            "",
+        ]
+    )
+    (output_dir / "V3_DEEP_FORECASTING_REPORT.md").write_text(
+        "\n".join(md_lines),
+        encoding="utf-8",
+    )
+    return report
+
+
 def main() -> None:
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s | %(levelname)-7s | %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S",
     )
-    parser = argparse.ArgumentParser(description="Run V2 Demand Forecasting backtesting.")
+    parser = argparse.ArgumentParser(description="Run V2/V3 Demand Forecasting backtesting.")
     parser.add_argument(
         "--synthetic",
         action="store_true",
         help="Force synthetic multi-zone panel for fast offline backtesting.",
     )
+    parser.add_argument(
+        "--deep",
+        action="store_true",
+        help="Run V3 three-way comparison (Seasonal Naive vs LightGBM vs PyTorch Deep).",
+    )
     args = parser.parse_args()
-    run_forecast_backtest_pipeline(use_synthetic=args.synthetic)
+    if args.deep:
+        res = run_three_way_forecast_comparison()
+        logger.info("[DONE] V3 three-way comparison best model: %s", res["best_model"])
+    else:
+        run_forecast_backtest_pipeline(use_synthetic=args.synthetic)
 
 
 if __name__ == "__main__":
