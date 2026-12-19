@@ -161,3 +161,6 @@ TransitIQ/
 ├── docker-compose.monitoring.yml
 └── .github/workflows/ci.yml
 ```
+
+## 6. Example of the Working Product
+<img width="1276" height="692" alt="image" src="https://github.com/user-attachments/assets/71dc3af6-1c3f-41af-8d38-e5da5e219134" />
