@@ -193,6 +193,43 @@ class OpenAILLMAdapter(BaseLLMAdapter):
         return raw_text, prompt_tokens, completion_tokens
 
 
+class OllamaLLMAdapter(BaseLLMAdapter):
+    """Local open-weights LLM adapter via Ollama REST API (/api/chat, JSON mode, $0 API cost)."""
+
+    @property
+    def provider_name(self) -> str:
+        return "ollama"
+
+    def _invoke_raw(self, prompt: str) -> tuple[str, int, int]:
+        url = f"{self.cfg.ollama_base_url.rstrip('/')}/api/chat"
+        body: dict[str, Any] = {
+            "model": self.cfg.llm_model,
+            "stream": False,
+            "format": "json",
+            "options": {"temperature": self.cfg.llm_temperature},
+            "messages": [{"role": "user", "content": prompt}],
+        }
+
+        timeout = httpx.Timeout(connect=10.0, read=120.0, write=15.0, pool=10.0)
+        with httpx.Client(timeout=timeout) as client:
+            response = client.post(url, json=body)
+            if response.is_error:
+                raise RuntimeError(
+                    f"Ollama API HTTP {response.status_code} for model '{self.cfg.llm_model}': "
+                    f"{response.text}"
+                )
+            data = response.json()
+
+        message = data.get("message") or {}
+        raw_text = str(message.get("content", ""))
+        if not raw_text:
+            raise RuntimeError(f"Ollama returned empty message content: {data}")
+
+        prompt_tokens = int(data.get("prompt_eval_count") or max(len(prompt) // 4, 1))
+        completion_tokens = int(data.get("eval_count") or max(len(raw_text) // 4, 1))
+        return raw_text, prompt_tokens, completion_tokens
+
+
 class MockLLMAdapter(BaseLLMAdapter):
     """Deterministic in-memory LLM adapter for unit tests, CI, and offline verification."""
 
@@ -252,11 +289,13 @@ class MockLLMAdapter(BaseLLMAdapter):
 
 
 def create_llm_adapter(cfg: TextToSQLSettings = t2s_settings) -> BaseLLMAdapter:
-    """Instantiate the configured LLM adapter ('gemini', 'openai', or 'mock')."""
+    """Instantiate the configured LLM adapter ('gemini', 'openai', 'ollama', or 'mock')."""
     if cfg.llm_provider == "gemini":
         return GeminiLLMAdapter(cfg=cfg)
     if cfg.llm_provider == "openai":
         return OpenAILLMAdapter(cfg=cfg)
+    if cfg.llm_provider == "ollama":
+        return OllamaLLMAdapter(cfg=cfg)
     if cfg.llm_provider == "mock":
         return MockLLMAdapter(cfg=cfg)
     raise ValueError(f"Unsupported LLM provider: {cfg.llm_provider}")
