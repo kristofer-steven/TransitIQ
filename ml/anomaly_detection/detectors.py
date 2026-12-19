@@ -206,19 +206,18 @@ class ForecastResidualDetector:
             )
 
         # Fit forecaster strictly on pre-eval history when eval_start is provided
+        train_df = (
+            valid_df.filter(pl.col("hour_ts") < eval_start)
+            if eval_start is not None
+            else valid_df
+        )
         if self.forecaster is not None:
             model = self.forecaster
+        elif train_df.height >= 200:
+            model = DemandForecaster(random_state=42)
+            model.fit(train_df)
         else:
-            train_df = (
-                valid_df.filter(pl.col("hour_ts") < eval_start)
-                if eval_start is not None
-                else valid_df
-            )
-            if train_df.height >= 200:
-                model = DemandForecaster(random_state=42)
-                model.fit(train_df)
-            else:
-                model = SeasonalNaiveForecaster()
+            model = SeasonalNaiveForecaster()
 
         eval_df = (
             valid_df.filter(pl.col("hour_ts") >= eval_start)
@@ -240,17 +239,16 @@ class ForecastResidualDetector:
             (pl.col("pickups") - pl.Series("expected", preds, dtype=pl.Float64)).alias("residual"),
         )
 
-        # Compute per-zone robust scale using history residuals when available, else eval residuals
+        # Compute per-zone robust z-score on relative residuals to handle diurnal heteroscedasticity
         anomalies: list[AnomalyEvent] = []
         for zone_id, group in scored.group_by("zone_id", maintain_order=True):
             zid = int(zone_id[0]) if isinstance(zone_id, tuple) else int(zone_id)
-            residuals = group["residual"].to_numpy()
             expected_arr = group["expected"].to_numpy()
             actual_arr = group["pickups"].to_numpy()
+            rel_residuals = (actual_arr - expected_arr) / np.maximum(expected_arr, 10.0)
             ts_list = group["hour_ts"].to_list()
 
-            floor_scale = max(float(np.median(np.abs(expected_arr))) * 0.05, 2.0)
-            z_scores = _robust_z_scores(residuals, floor_scale=floor_scale)
+            z_scores = _robust_z_scores(rel_residuals, floor_scale=0.04)
 
             for idx, z in enumerate(z_scores):
                 actual = float(actual_arr[idx])

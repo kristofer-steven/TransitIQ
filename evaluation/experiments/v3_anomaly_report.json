@@ -1,0 +1,196 @@
+{
+  "benchmark": "V3 Urban Mobility Anomaly Detection (Synthetic Injection + Event Alignment)",
+  "window": {
+    "start": "2024-11-06T00:00:00",
+    "eval_start": "2024-12-18T00:00:00",
+    "end": "2024-12-31T23:00:00",
+    "zones": [
+      132,
+      138,
+      161,
+      230,
+      237
+    ],
+    "total_zone_weeks": 10.0
+  },
+  "injections_count": 15,
+  "injected_points": 58,
+  "detectors": [
+    {
+      "method": "forecast_residual",
+      "precision": 0.7532,
+      "recall": 1.0,
+      "f1": 0.8593,
+      "false_positive_rate_per_zone_week": 1.9,
+      "true_positives": 58,
+      "false_positives": 19,
+      "false_negatives": 0,
+      "total_injected_points": 58,
+      "total_zone_weeks": 10.0
+    },
+    {
+      "method": "stl_robust_zscore",
+      "precision": 0.2239,
+      "recall": 1.0,
+      "f1": 0.3659,
+      "false_positive_rate_per_zone_week": 20.1,
+      "true_positives": 58,
+      "false_positives": 201,
+      "false_negatives": 0,
+      "total_injected_points": 58,
+      "total_zone_weeks": 10.0
+    },
+    {
+      "method": "isolation_forest",
+      "precision": 0.2603,
+      "recall": 0.3276,
+      "f1": 0.2901,
+      "false_positive_rate_per_zone_week": 5.4,
+      "true_positives": 19,
+      "false_positives": 54,
+      "false_negatives": 39,
+      "total_injected_points": 58,
+      "total_zone_weeks": 10.0
+    }
+  ],
+  "best_method": "forecast_residual",
+  "best_f1": 0.8593,
+  "event_aligned_examples": [
+    {
+      "entity": "Zone 138",
+      "timestamp": "2024-12-25T19:00:00",
+      "actual": 857.29,
+      "expected": 345.74,
+      "deviation_pct": 1.4796,
+      "severity": "critical",
+      "possible_event_context": "Christmas Day 2024 (holiday)"
+    },
+    {
+      "entity": "Zone 138",
+      "timestamp": "2024-12-25T20:00:00",
+      "actual": 786.41,
+      "expected": 336.23,
+      "deviation_pct": 1.3389,
+      "severity": "critical",
+      "possible_event_context": "Christmas Day 2024 (holiday)"
+    },
+    {
+      "entity": "Zone 138",
+      "timestamp": "2024-12-25T21:00:00",
+      "actual": 676.95,
+      "expected": 305.28,
+      "deviation_pct": 1.2174,
+      "severity": "critical",
+      "possible_event_context": "Christmas Day 2024 (holiday)"
+    },
+    {
+      "entity": "Zone 138",
+      "timestamp": "2024-12-25T22:00:00",
+      "actual": 552.68,
+      "expected": 277.1,
+      "deviation_pct": 0.9945,
+      "severity": "critical",
+      "possible_event_context": "Christmas Day 2024 (holiday)"
+    },
+    {
+      "entity": "Zone 138",
+      "timestamp": "2024-12-30T14:00:00",
+      "actual": 54.13,
+      "expected": 235.05,
+      "deviation_pct": -0.7697,
+      "severity": "critical",
+      "possible_event_context": "Year-End Holiday Week Travel Surge (major_event)"
+    },
+    {
+      "entity": "Zone 138",
+      "timestamp": "2024-12-30T15:00:00",
+      "actual": 61.97,
+      "expected": 256.66,
+      "deviation_pct": -0.7586,
+      "severity": "critical",
+      "possible_event_context": "Year-End Holiday Week Travel Surge (major_event)"
+    },
+    {
+      "entity": "Zone 230",
+      "timestamp": "2024-12-30T15:00:00",
+      "actual": 399.15,
+      "expected": 238.63,
+      "deviation_pct": 0.6727,
+      "severity": "critical",
+      "possible_event_context": "Year-End Holiday Week Travel Surge (major_event)"
+    },
+    {
+      "entity": "Zone 138",
+      "timestamp": "2024-12-30T17:00:00",
+      "actual": 84.59,
+      "expected": 331.67,
+      "deviation_pct": -0.745,
+      "severity": "critical",
+      "possible_event_context": "Year-End Holiday Week Travel Surge (major_event)"
+    },
+    {
+      "entity": "Zone 138",
+      "timestamp": "2024-12-30T16:00:00",
+      "actual": 75.8,
+      "expected": 290.09,
+      "deviation_pct": -0.7387,
+      "severity": "critical",
+      "possible_event_context": "Year-End Holiday Week Travel Surge (major_event)"
+    },
+    {
+      "entity": "Zone 230",
+      "timestamp": "2024-12-30T14:00:00",
+      "actual": 366.22,
+      "expected": 220.25,
+      "deviation_pct": 0.6627,
+      "severity": "critical",
+      "possible_event_context": "Year-End Holiday Week Travel Surge (major_event)"
+    },
+    {
+      "entity": "Zone 138",
+      "timestamp": "2024-12-30T18:00:00",
+      "actual": 93.97,
+      "expected": 345.54,
+      "deviation_pct": -0.7281,
+      "severity": "critical",
+      "possible_event_context": "Year-End Holiday Week Travel Surge (major_event)"
+    },
+    {
+      "entity": "Zone 132",
+      "timestamp": "2024-12-25T20:00:00",
+      "actual": 151.15,
+      "expected": 328.72,
+      "deviation_pct": -0.5402,
+      "severity": "high",
+      "possible_event_context": "Christmas Day 2024 (holiday)"
+    },
+    {
+      "entity": "Zone 132",
+      "timestamp": "2024-12-25T16:00:00",
+      "actual": 134.54,
+      "expected": 291.94,
+      "deviation_pct": -0.5391,
+      "severity": "high",
+      "possible_event_context": "Christmas Day 2024 (holiday)"
+    },
+    {
+      "entity": "Zone 132",
+      "timestamp": "2024-12-25T17:00:00",
+      "actual": 160.51,
+      "expected": 327.98,
+      "deviation_pct": -0.5106,
+      "severity": "high",
+      "possible_event_context": "Christmas Day 2024 (holiday)"
+    },
+    {
+      "entity": "Zone 237",
+      "timestamp": "2024-12-30T12:00:00",
+      "actual": 112.27,
+      "expected": 227.28,
+      "deviation_pct": -0.506,
+      "severity": "high",
+      "possible_event_context": "Year-End Holiday Week Travel Surge (major_event)"
+    }
+  ],
+  "calendar_events_loaded": 20
+}
