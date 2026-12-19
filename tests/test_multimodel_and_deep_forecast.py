@@ -2,20 +2,24 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 from pathlib import Path
 from typing import Any
 
 import httpx
 import numpy as np
-import torch
+import pytest
 
+from data.preprocessing.build_duckdb import build_star_schema
 from evaluation.multimodel import compute_pareto_frontier, run_multimodel_evaluation
 from ml.forecasting.backtest import run_three_way_forecast_comparison
-from ml.forecasting.deep_model import DeepDemandNet, PyTorchDemandForecaster
 from ml.forecasting.features import FEATURE_COLUMNS, generate_synthetic_zone_hourly_panel
+from tests.test_data_quality import _create_mini_raw_environment
 from text_to_sql.config import TextToSQLSettings
 from text_to_sql.generation.llm_adapter import OllamaLLMAdapter, create_llm_adapter
+
+HAS_TORCH = importlib.util.find_spec("torch") is not None
 
 
 def test_create_llm_adapter_ollama() -> None:
@@ -125,22 +129,30 @@ def test_pareto_frontier_computation() -> None:
 
 
 def test_run_multimodel_evaluation_oracle(tmp_path: Path) -> None:
+    cfg = _create_mini_raw_environment(tmp_path / "mini_db")
+    build_star_schema(cfg=cfg)
     res = run_multimodel_evaluation(
         experiment="E",
         benchmark_version="v1",
         split="dev",
         limit=6,
         oracle=True,
-        output_dir=tmp_path,
+        db_path=cfg.duckdb_path,
+        output_dir=tmp_path / "out",
     )
-    assert (tmp_path / "v3_multimodel_report.json").is_file()
-    assert (tmp_path / "V3_MULTIMODEL_REPORT.md").is_file()
+    assert (tmp_path / "out" / "v3_multimodel_report.json").is_file()
+    assert (tmp_path / "out" / "V3_MULTIMODEL_REPORT.md").is_file()
     assert len(res["models"]) == 3
     assert all(m["status"] == "ok" for m in res["models"])
     assert len(res["pareto_frontier"]) >= 1
 
 
+@pytest.mark.skipif(not HAS_TORCH, reason="PyTorch optional extra [deep] not installed")
 def test_pytorch_deep_forecaster_forward_and_predict() -> None:
+    import torch
+
+    from ml.forecasting.deep_model import DeepDemandNet, PyTorchDemandForecaster
+
     net = DeepDemandNet(num_features=len(FEATURE_COLUMNS), hidden_dim=32, num_blocks=2)
     x = torch.randn(16, len(FEATURE_COLUMNS))
     out = net(x)
@@ -160,6 +172,7 @@ def test_pytorch_deep_forecaster_forward_and_predict() -> None:
     assert np.all(preds >= 0.0)
 
 
+@pytest.mark.skipif(not HAS_TORCH, reason="PyTorch optional extra [deep] not installed")
 def test_three_way_forecast_comparison_writes_report(tmp_path: Path) -> None:
     panel = generate_synthetic_zone_hourly_panel(zone_ids=[132, 161], num_days=28, seed=13)
     report = run_three_way_forecast_comparison(
