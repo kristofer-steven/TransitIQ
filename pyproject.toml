@@ -36,6 +36,9 @@ dev = [
 deep = [
     "torch>=2.2.0",
 ]
+spark = [
+    "pyspark>=3.5.0",
+]
 
 [tool.setuptools.packages.find]
 where = ["."]
