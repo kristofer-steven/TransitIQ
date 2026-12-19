@@ -1,0 +1,21 @@
+{
+  "generated_at_utc": "2026-12-19T08:05:46.402712+00:00",
+  "horizon_hours": 24,
+  "rolling_origins_evaluated": 3,
+  "baseline_model": "Seasonal Naive (t-168h)",
+  "challenger_model": "HistGradientBoosting (LightGBM fallback)",
+  "baseline_metrics": {
+    "mae": 81.425,
+    "rmse": 86.4341,
+    "mape_pct": 56.45,
+    "n_points": 216
+  },
+  "challenger_metrics": {
+    "mae": 49.9649,
+    "rmse": 59.6197,
+    "mape_pct": 35.46,
+    "n_points": 216
+  },
+  "mae_improvement_pct": 38.64,
+  "meets_v2_target_15pct": true
+}
