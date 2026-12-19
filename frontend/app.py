@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 import streamlit as st
 
-from frontend.charts import build_forecast_figure, build_plotly_figure
+from frontend.charts import build_anomaly_figure, build_forecast_figure, build_plotly_figure
 
 DEFAULT_API_URL = os.getenv("TRANSITIQ_API_URL", "http://localhost:8000")
 
@@ -244,6 +244,42 @@ def main() -> None:
                     st.plotly_chart(f_fig, use_container_width=True)
             except Exception as exc:
                 st.error(f"Forecast request failed: {exc}")
+
+    with st.expander("🚨 Urban Mobility Anomaly Alerts (V3 — Multi-Method Detection)"):
+        ac1, ac2, ac3 = st.columns(3)
+        an_date = ac1.text_input("Target Date (YYYY-MM-DD, optional)", value="")
+        an_level = ac2.selectbox("Granularity Level", options=["zone", "borough"], index=0)
+        an_method = ac3.selectbox(
+            "Detection Method",
+            options=["forecast_residual", "stl_robust_zscore", "isolation_forest"],
+            index=0,
+        )
+        if st.button("Scan Mobility Anomalies"):
+            try:
+                params: dict[str, str] = {"level": an_level, "method": an_method}
+                if an_date.strip():
+                    params["date"] = an_date.strip()
+                url = f"{api_url.rstrip('/')}/api/v1/anomalies"
+                with httpx.Client(timeout=httpx.Timeout(30.0)) as client:
+                    a_resp = client.get(url, params=params)
+                    a_resp.raise_for_status()
+                    a_data = a_resp.json()
+                anomalies = a_data.get("anomalies") or []
+                st.info(
+                    f"Evaluated {a_data.get('total_points_evaluated', 0):,} points — "
+                    f"detected **{a_data.get('count', 0)}** anomalies."
+                )
+                a_fig = build_anomaly_figure(
+                    anomalies,
+                    level=an_level,
+                    method=an_method,
+                )
+                if a_fig is not None:
+                    st.plotly_chart(a_fig, use_container_width=True)
+                if anomalies:
+                    st.dataframe(anomalies, use_container_width=True)
+            except Exception as exc:
+                st.error(f"Anomaly detection request failed: {exc}")
 
 
 if __name__ == "__main__":

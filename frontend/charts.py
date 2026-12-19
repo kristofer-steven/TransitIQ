@@ -231,3 +231,67 @@ def build_forecast_figure(
         margin={"l": 40, "r": 20, "t": 50, "b": 40},
     )
     return fig
+
+
+def build_anomaly_figure(
+    anomalies: list[dict[str, Any]],
+    *,
+    level: str = "zone",
+    method: str = "forecast_residual",
+) -> go.Figure | None:
+    """Build a Plotly chart highlighting detected actual vs expected mobility anomalies."""
+    if not anomalies:
+        return None
+
+    sorted_items = sorted(anomalies, key=lambda a: str(a.get("timestamp", "")))
+    labels = [
+        f"{a.get('entity_name', a.get('entity_id', ''))} @ {str(a.get('timestamp', ''))[:16]}"
+        for a in sorted_items
+    ]
+    expected = [float(a.get("expected", 0.0)) for a in sorted_items]
+    actual = [float(a.get("actual", 0.0)) for a in sorted_items]
+    hover_text = [
+        (
+            f"<b>{a.get('entity_name', '')}</b><br>"
+            f"Timestamp: {a.get('timestamp', '')}<br>"
+            f"Actual: {float(a.get('actual', 0.0)):.1f} vs "
+            f"Expected: {float(a.get('expected', 0.0)):.1f}<br>"
+            f"Deviation: {float(a.get('deviation_pct', 0.0)) * 100:+.1f}% "
+            f"(z={float(a.get('z_score', 0.0)):.2f})<br>"
+            f"Severity: {a.get('severity', 'unknown')}<br>"
+            f"Event: {a.get('possible_event_context') or 'None'}"
+        )
+        for a in sorted_items
+    ]
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Scatter(
+            x=labels,
+            y=expected,
+            mode="lines+markers",
+            name="Expected Baseline",
+            line={"color": "#2563EB", "width": 2, "dash": "dot"},
+            marker={"size": 7},
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=labels,
+            y=actual,
+            mode="markers",
+            name="Detected Anomaly (Actual)",
+            text=hover_text,
+            hoverinfo="text",
+            marker={"color": "#DC2626", "size": 12, "symbol": "diamond"},
+        )
+    )
+    fig.update_layout(
+        title=f"Detected Mobility Anomalies ({level.title()} Level — {method})",
+        xaxis_title="Entity & Timestamp",
+        yaxis_title="Pickups",
+        template="plotly_white",
+        height=420,
+        margin={"l": 40, "r": 20, "t": 50, "b": 80},
+    )
+    return fig

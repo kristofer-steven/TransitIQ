@@ -1,4 +1,4 @@
-.PHONY: setup download-sample download-full download-weather download-geo generate-dims verify-raw ingest ingest-spatial train-forecast benchmark-v0 benchmark-v1 benchmark-v2 eval-smoke eval-ablation eval-exp-a eval-exp-b eval-exp-c eval-exp-d eval-exp-e run-api run-ui up down lint test
+.PHONY: setup download-sample download-full download-weather download-geo generate-dims verify-raw ingest ingest-spatial train-forecast eval-anomalies benchmark-v0 benchmark-v1 benchmark-v2 eval-smoke eval-ablation eval-exp-a eval-exp-b eval-exp-c eval-exp-d eval-exp-e run-api run-ui up down lint test
 
 PYTHON ?= python
 
@@ -36,6 +36,9 @@ ingest-spatial:
 
 train-forecast:
 	$(PYTHON) -m ml.forecasting.backtest
+
+eval-anomalies:
+	$(PYTHON) -m ml.anomaly_detection.evaluate
 
 benchmark-v0:
 	$(PYTHON) -m evaluation.benchmark.generate_v0
