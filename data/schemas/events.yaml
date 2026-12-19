@@ -1,0 +1,133 @@
+# Curated NYC 2023-2024 Event & Severe Weather Calendar (§7.2, §13.2 PRD)
+# Used for qualitative validation and contextual explanation of detected mobility anomalies.
+
+version: "1.0"
+city: "New York City"
+coverage:
+  start_date: "2023-01-01"
+  end_date: "2024-12-31"
+
+events:
+  # --- 2023 Federal Holidays & Major City Events ---
+  - date: "2023-01-01"
+    name: "New Year's Day 2023"
+    category: "holiday"
+    expected_direction: "mixed"
+    description: "Early-morning NYE surge followed by sharp daytime commuter drop."
+
+  - date: "2023-07-04"
+    name: "Independence Day 2023"
+    category: "holiday"
+    expected_direction: "drop"
+    description: "Federal holiday with reduced weekday commuter volume and evening fireworks peaks."
+
+  - date: "2023-09-18"
+    end_date: "2023-09-26"
+    name: "UN General Assembly 78th Session (UNGA)"
+    category: "civic_event"
+    expected_direction: "spike"
+    description: "Midtown East security closures and diplomatic traffic near UN Headquarters."
+
+  - date: "2023-09-29"
+    name: "September 2023 NYC Flash Flood"
+    category: "severe_weather"
+    expected_direction: "drop"
+    description: "Historic rainfall (up to 8 inches in Brooklyn/Queens) causing subway and road flooding."
+
+  - date: "2023-11-05"
+    name: "2023 TCS New York City Marathon"
+    category: "major_event"
+    expected_direction: "mixed"
+    description: "Extensive five-borough bridge and avenue street closures across Staten Island, Brooklyn, Queens, Bronx, and Manhattan."
+
+  - date: "2023-11-23"
+    name: "Thanksgiving Day 2023"
+    category: "holiday"
+    expected_direction: "drop"
+    description: "Macy's Thanksgiving Day Parade street closures in Midtown and sharp citywide demand drop."
+
+  - date: "2023-12-25"
+    name: "Christmas Day 2023"
+    category: "holiday"
+    expected_direction: "drop"
+    description: "Annual minimum weekday/commuter taxi and FHV demand across NYC."
+
+  - date: "2023-12-31"
+    name: "New Year's Eve 2023"
+    category: "holiday"
+    expected_direction: "spike"
+    description: "Times Square Ball Drop closures and late-night citywide trip surge."
+
+  # --- 2024 Federal Holidays, Severe Weather & Major City Events ---
+  - date: "2024-01-01"
+    name: "New Year's Day 2024"
+    category: "holiday"
+    expected_direction: "mixed"
+    description: "Post-midnight NYE spike followed by depressed daytime commuter travel."
+
+  - date: "2024-01-16"
+    name: "January 2024 NYC Winter Snowstorm"
+    category: "severe_weather"
+    expected_direction: "drop"
+    description: "First measurable NYC snowfall in nearly 700 days with icy commuter conditions."
+
+  - date: "2024-02-13"
+    name: "February 2024 Nor'easter Snowstorm"
+    category: "severe_weather"
+    expected_direction: "drop"
+    description: "Winter storm bringing heavy wet snow and school/office remote shifts."
+
+  - date: "2024-05-27"
+    name: "Memorial Day 2024"
+    category: "holiday"
+    expected_direction: "drop"
+    description: "Federal holiday with low business-district commuter demand."
+
+  - date: "2024-07-04"
+    name: "Independence Day 2024"
+    category: "holiday"
+    expected_direction: "drop"
+    description: "Federal holiday with lower daytime demand and evening Hudson River fireworks peaks."
+
+  - date: "2024-09-02"
+    name: "Labor Day 2024"
+    category: "holiday"
+    expected_direction: "drop"
+    description: "Federal holiday and West Indian Day Parade in Brooklyn."
+
+  - date: "2024-09-22"
+    end_date: "2024-09-30"
+    name: "UN General Assembly 79th Session (UNGA)"
+    category: "civic_event"
+    expected_direction: "spike"
+    description: "Midtown Manhattan security gridlock and elevated airport-to-Midtown transfers."
+
+  - date: "2024-11-03"
+    name: "2024 TCS New York City Marathon"
+    category: "major_event"
+    expected_direction: "mixed"
+    description: "Major five-borough corridor closures and elevated post-race Manhattan pickups."
+
+  - date: "2024-11-28"
+    name: "Thanksgiving Day 2024"
+    category: "holiday"
+    expected_direction: "drop"
+    description: "Parade closures along 6th Avenue and sharp citywide demand reduction."
+
+  - date: "2024-12-25"
+    name: "Christmas Day 2024"
+    category: "holiday"
+    expected_direction: "drop"
+    description: "Lowest baseline commuter mobility day of the year."
+
+  - date: "2024-12-30"
+    name: "Year-End Holiday Week Travel Surge"
+    category: "major_event"
+    expected_direction: "mixed"
+    description: "Elevated tourist and airport travel volume alongside reduced office commuting."
+
+  - date: "2024-12-31"
+    name: "New Year's Eve 2024"
+    category: "holiday"
+    expected_direction: "spike"
+    description: "Times Square closures and strong late-night celebratory trip surge."
