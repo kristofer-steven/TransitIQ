@@ -486,3 +486,121 @@ tables:
           Data quality rule that quarantined the row ('null_or_invalid_timestamp',
           'out_of_month_pickup', 'excessive_duration', 'invalid_distance',
           'negative_amount', or 'duplicate_trip').
+
+  - name: fact_hvfhv_trips
+    description: >
+      Curated High-Volume For-Hire Vehicle (HVFHV — Uber, Lyft, Juno, Via) trip records
+      processed via PySpark distributed ETL and Hive-partitioned by year_month.
+    grain: "One row per curated HVFHV trip"
+    allow_query: true
+    primary_key: []
+    foreign_keys:
+      - column: pu_zone_id
+        target_table: dim_zone
+        target_column: zone_id
+        join_condition: "fact_hvfhv_trips.pu_zone_id = dim_zone.zone_id"
+        description: "Join HVFHV pickup zone to dim_zone."
+      - column: do_zone_id
+        target_table: dim_zone
+        target_column: zone_id
+        join_condition: "fact_hvfhv_trips.do_zone_id = dim_zone.zone_id"
+        description: "Join HVFHV drop-off zone to dim_zone."
+    columns:
+      - name: hvfhs_license_num
+        type: VARCHAR
+        nullable: false
+        description: "TLC HVFHS license code ('HV0003'=Uber, 'HV0005'=Lyft, 'HV0002'=Juno, 'HV0004'=Via)."
+      - name: service_provider
+        type: VARCHAR
+        nullable: false
+        description: "Human-readable HVFHV provider name ('Uber', 'Lyft', 'Juno', 'Via')."
+      - name: pickup_ts
+        type: TIMESTAMP
+        nullable: false
+        description: "HVFHV trip pickup timestamp."
+      - name: dropoff_ts
+        type: TIMESTAMP
+        nullable: false
+        description: "HVFHV trip drop-off timestamp."
+      - name: pu_zone_id
+        type: INTEGER
+        nullable: false
+        description: "TLC pickup taxi zone ID."
+      - name: do_zone_id
+        type: INTEGER
+        nullable: false
+        description: "TLC drop-off taxi zone ID."
+      - name: trip_distance_mi
+        type: DOUBLE
+        nullable: false
+        description: "Trip distance in miles."
+      - name: fare_amount
+        type: DOUBLE
+        nullable: false
+        description: "Base passenger fare in USD."
+      - name: tip_amount
+        type: DOUBLE
+        nullable: false
+        description: "Passenger tip amount in USD."
+      - name: driver_pay
+        type: DOUBLE
+        nullable: false
+        description: "Driver payout amount in USD."
+      - name: duration_sec
+        type: BIGINT
+        nullable: false
+        description: "Trip duration in seconds."
+      - name: year_month
+        type: VARCHAR
+        nullable: false
+        description: "Hive partition key ('YYYY-MM')."
+
+  - name: agg_hvfhv_zone_hourly_demand
+    description: >
+      Pre-aggregated hourly HVFHV (Uber/Lyft) pickup counts, average base fare, distance,
+      and tips per taxi zone and service provider for fast cross-modal analytics.
+    grain: "One row per (zone_id, service_provider, hour_ts)"
+    allow_query: true
+    primary_key:
+      - zone_id
+      - service_provider
+      - hour_ts
+    foreign_keys:
+      - column: zone_id
+        target_table: dim_zone
+        target_column: zone_id
+        join_condition: "agg_hvfhv_zone_hourly_demand.zone_id = dim_zone.zone_id"
+        description: "Join hourly HVFHV aggregate zone to dim_zone."
+    columns:
+      - name: zone_id
+        type: INTEGER
+        nullable: false
+        description: "TLC pickup taxi zone ID."
+      - name: service_provider
+        type: VARCHAR
+        nullable: false
+        description: "HVFHV provider ('Uber', 'Lyft', 'Juno', 'Via')."
+      - name: hour_ts
+        type: TIMESTAMP
+        nullable: false
+        description: "Hour-truncated pickup timestamp."
+      - name: year_month
+        type: VARCHAR
+        nullable: false
+        description: "Year-month string ('YYYY-MM')."
+      - name: pickups
+        type: BIGINT
+        nullable: false
+        description: "Total HVFHV pickups in this zone-hour."
+      - name: avg_fare
+        type: DOUBLE
+        nullable: true
+        description: "Average base passenger fare in USD."
+      - name: avg_distance_mi
+        type: DOUBLE
+        nullable: true
+        description: "Average trip distance in miles."
+      - name: avg_tip
+        type: DOUBLE
+        nullable: true
+        description: "Average tip in USD."
